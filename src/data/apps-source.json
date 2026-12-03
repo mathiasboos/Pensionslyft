@@ -3,9 +3,9 @@
   "apps": {
     "ranta-pa-ranta": {
       "file": "Compound Interest Calculator.html",
-      "commit": "26d5dec77f22946114b7778c96a1b3a1623645da",
-      "committedAt": "2026-10-28T14:35:35+00:00",
-      "subject": "Add Excel download next to CSV in Compound Interest, Pension Savings and Pension Overview"
+      "commit": "6dfd30e122fb175ab20dab7cf5be46ebbe85b27a",
+      "committedAt": "2026-12-03T09:41:09Z",
+      "subject": "Ränta på ränta: monthly saving always editable, goal 0 = no goal"
     },
     "pensionssparande": {
       "file": "Pension Savings Calculator.html",
@@ -51,9 +51,9 @@
     },
     "sparformer": {
       "file": "Savings Account Comparison.html",
-      "commit": "bc30a7df435e1bbf9b2d4118ee5b8004c3be2920",
-      "committedAt": "2026-12-03T09:02:13+00:00",
-      "subject": "Savings comparison: share of funds in the custody account"
+      "commit": "63c2496d99b7f569950bc809d4739fb86e5857d2",
+      "committedAt": "2026-12-03T11:08:55Z",
+      "subject": "Savings comparison: tax comparison on its own tab, with a choice of saving forms (#66)"
     }
   }
 }

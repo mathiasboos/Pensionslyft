@@ -390,9 +390,8 @@ footer {
     cols = columns(tr(`Enkel r\xE4nta totalt (${netRate})`, `Simple interest total (${netRate})`));
     const final = result.finalCapital;
     const dep = $("monthly-deposit");
-    dep.disabled = s.goal !== null;
     if (document.activeElement !== dep) dep.value = groupDigits(String(Math.round(effective)));
-    $("deposit-hint").textContent = s.goal !== null ? tr("Ber\xE4knat fr\xE5n sparm\xE5let.", "Calculated from the savings goal.") : "";
+    $("deposit-hint").textContent = s.goal !== null ? tr("Ber\xE4knat fr\xE5n sparm\xE5let. \xC4ndra beloppet f\xF6r att r\xE4kna med ditt eget sparande i st\xE4llet.", "Calculated from the savings goal. Change the amount to use your own saving instead.") : "";
     const goal = $("goal");
     if (document.activeElement !== goal) goal.value = groupDigits(String(Math.round((_a = s.goal) != null ? _a : final)));
     $("goal-reset").hidden = s.goal === null;
@@ -551,8 +550,11 @@ footer {
           input.value = groupDigits(input.value);
           const v = parseAmount(input.value);
           const value = Number.isFinite(v) ? Math.max(0, v) : 0;
-          if (key === "goal") state.goal = input.value.trim() === "" ? null : value;
-          else state[key] = value;
+          if (key === "goal") state.goal = input.value.trim() === "" || value <= 0 ? null : value;
+          else {
+            state[key] = value;
+            if (key === "monthlyDeposit") state.goal = null;
+          }
         }
         syncSliders();
         render();
@@ -580,8 +582,11 @@ footer {
         if (input.disabled) return;
         const shown2 = parseAmount(input.value);
         const next = stepValue(Number.isFinite(shown2) ? shown2 : 0, stepBy, dir, 0);
-        if (key === "goal") state.goal = next;
-        else state[key] = next;
+        if (key === "goal") state.goal = next > 0 ? next : null;
+        else {
+          state[key] = next;
+          if (key === "monthlyDeposit") state.goal = null;
+        }
         input.value = groupDigits(String(next));
         syncSliders();
         render();
