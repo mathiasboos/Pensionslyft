@@ -10,6 +10,7 @@ import {
   Newspaper,
   PiggyBank,
   Receipt,
+  Scale,
   Target,
   UsersRound,
   type LucideIcon,
@@ -156,16 +157,27 @@ const fire: NavItem = {
   keywords: ["fire kalkylator", "ekonomisk frihet", "tidig pension", "4-procentsregeln"],
 };
 
+// Shown as it is in github.com/mathiasboos/Calculators (Savings Account Comparison.html), see scripts/sync-apps.mjs.
+const sparformer: NavItem = {
+  href: "/jamfor-sparformer",
+  enHref: "/en/savings-account-comparison",
+  title: "Jämför sparformer",
+  description: "ISK, kapitalförsäkring, fondkonto eller notariatdepå: se vilken som ger mest efter skatt 2026 och 2027.",
+  icon: Scale,
+  level: "Medel",
+  keywords: ["isk eller kapitalförsäkring", "isk vs depå", "schablonskatt", "fondkonto skatt", "notariatdepå", "jämför sparformer"],
+};
+
 // The simplest calculator, Ränta på ränta, comes first in the menu: "Lön och sparande" is the left column and starts with it.
 export const calculatorGroups: NavGroup[] = [
-  { title: "Lön och sparande", items: [compound, nettolon, fire] },
+  { title: "Lön och sparande", items: [compound, sparformer, nettolon, fire] },
   { title: "Pension", items: [pension, lonevaxling, replacement, compass, overview, planner, typfall] },
 ];
 
 export const calculators: NavItem[] = calculatorGroups.flatMap((group) => group.items);
 
 /** The calculator shown in the "Utvalt" box of the Kalkylatorer menu: the newest one. */
-export const featuredCalculator: NavItem = compass;
+export const featuredCalculator: NavItem = sparformer;
 
 export const insights: NavItem[] = [
   {
@@ -227,6 +239,10 @@ const NAV_EN: Record<string, { title: string; description: string }> = {
   "/ranta-pa-ranta": {
     title: "Compound interest",
     description: "Compare how much is your deposits and how much the return does.",
+  },
+  "/jamfor-sparformer": {
+    title: "Compare savings accounts",
+    description: "ISK, endowment insurance, fund account or custody account: see which gives the most after tax in 2026 and 2027.",
   },
   "/fire-kalkylator": {
     title: "FIRE calculator",

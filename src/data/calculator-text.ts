@@ -12,7 +12,7 @@ export interface CalculatorText {
   related: { href: string; label: string }[];
 }
 
-export type CalculatorSlug = "ranta-pa-ranta" | "pensionssparande" | "lonevaxling" | "fire" | "nettolon" | "pensionsoversikt" | "pensionsmal" | "pensionskompassen";
+export type CalculatorSlug = "ranta-pa-ranta" | "pensionssparande" | "lonevaxling" | "fire" | "nettolon" | "pensionsoversikt" | "pensionsmal" | "pensionskompassen" | "sparformer";
 
 const link = (href: string, text: string) => `<a href="${href}" class="text-primary underline underline-offset-2">${text}</a>`;
 
@@ -397,6 +397,52 @@ export const calculatorText: Record<CalculatorSlug, Record<Lang, CalculatorText>
         { href: "/en/calculators", label: "Retirement planner and the other calculators" },
         { href: "/en/pension-overview", label: "Pension overview" },
         { href: "/en/replacement-rate-calculator", label: "Replacement rate calculator" },
+      ],
+    },
+  },
+  sparformer: {
+    sv: {
+      about: [
+        "Var ska sparpengarna ligga: på ett investeringssparkonto (ISK), i en kapitalförsäkring, på ett fondkonto eller i en notariatdepå? Kalkylatorn räknar fram vad varje sparform ger efter skatt och avgifter, år för år, med samma sparande och samma avkastning. Du ser direkt vilken som vinner på 5, 10, 20 och 30 år, eller på det antal år du själv skriver in.",
+        "Du väljer skatteår 2026 eller 2027, startkapital, månads- eller årssparande, förväntad avkastning och avgift. ISK och kapitalförsäkring beskattas med en schablonskatt som bygger på statslåneräntan. Första året används den officiella räntan, och för åren därefter anger du ett eget genomsnitt (förinställt 2,50 %). Skriver du in ett sparmål räknar kalkylatorn i stället fram hur mycket du behöver spara i varje sparform för att nå det.",
+      ],
+      how: [
+        "ISK: kapitalunderlaget är värdet den 1 januari, 1 april, 1 juli och 1 oktober plus årets insättningar, delat med fyra. Kapitalförsäkring: värdet den 1 januari plus premierna under första halvåret och halva premierna under andra halvåret. Underlaget gånger statslåneräntan plus 1 procentenhet (minst 1,25 %) beskattas med 30 %, alltså 1,065 % 2026 och 1,164 % 2027. Den skattefria grundnivån på 300 000 kr gäller ISK och kapitalförsäkring tillsammans.",
+        "Fondkonto: 0,4 % av fondernas värde den 1 januari tas upp som schablonintäkt och beskattas med 30 %, och vinsten beskattas med 30 % när du säljer. Notariatdepå: utdelningen beskattas med 30 % varje år och vinsten när du säljer. Under Fler inställningar kan du ange hur stor del av depån som är fonder.",
+        "Med förinställda värden (100 000 kr, 2 500 kr i månaden i 20 år, 7 % avkastning, 0,30 % i avgift, 2027) blir det cirka 1,48 miljoner kronor på ISK och 1,49 miljoner i kapitalförsäkring, mot cirka 1,3 miljoner på fondkonto och i depå efter skatten vid försäljning. Tabellen År för år kan laddas ner som CSV eller Excel.",
+      ],
+      faq: [
+        { q: "Är ISK eller kapitalförsäkring bäst?", a: "Skatten är nästan densamma. Kapitalförsäkringen blir ofta något billigare när kapitalet växer under året, eftersom bara värdet den 1 januari räknas, medan ISK blir billigare när du sätter in mycket under andra halvåret. Kalkylatorn visar skillnaden för just dina siffror." },
+        { q: "När lönar sig fondkonto eller depå?", a: "När avkastningen blir låg eller statslåneräntan hög, eller när du sparar kort tid. Då kan skatten på vinsten vid försäljning bli lägre än schablonskatten på ISK. Vid normal avkastning och lång sparhorisont brukar ISK och kapitalförsäkring vinna." },
+        { q: "Vad är den skattefria grundnivån?", a: "Från 2025 är de första 150 000 kr på ISK och kapitalförsäkring skattefria, och från 2026 de första 300 000 kr. Nivån gäller sammanlagt för alla dina ISK och kapitalförsäkringar, så har du annat sparande där kan du ange det under Fler inställningar." },
+        { q: "Varför behöver jag gissa statslåneräntan?", a: "Schablonskatten på ISK och kapitalförsäkring beräknas från statslåneräntan den 30 november året före. Den är känd för 2026 och 2027, men inte för åren därefter, så kalkylatorn använder det genomsnitt du anger." },
+      ],
+      related: [
+        { href: "/ranta-pa-ranta", label: "Ränta på ränta" },
+        { href: "/pensionskalkylator", label: "Pensionssparkalkylatorn" },
+        { href: "/artiklar/avgifter-som-ater-upp-din-pension", label: "Artikel: Avgifter som äter upp din pension" },
+      ],
+    },
+    en: {
+      about: [
+        "Where should your savings be held: in an investment savings account (ISK), in endowment insurance (kapitalförsäkring), in a fund account or in a custody account (notariatdepå)? The calculator works out what each one gives after tax and fees, year by year, with the same saving and the same return. You see at once which one wins over 5, 10, 20 and 30 years, or over the number of years you enter yourself.",
+        "You choose the tax year 2026 or 2027, starting capital, monthly or yearly saving, expected return and fee. ISK and endowment insurance are taxed with a standard tax built on the government borrowing rate (statslåneränta). The first year uses the official rate, and for the years after that you enter your own average (preset to 2.50%). If you enter a savings goal, the calculator instead works out how much you need to save in each form to reach it.",
+      ],
+      how: [
+        "ISK: the capital base is the value on 1 January, 1 April, 1 July and 1 October plus the year's deposits, divided by four. Endowment insurance: the value on 1 January plus the premiums in the first half of the year and half the premiums in the second half. The base times the borrowing rate plus 1 percentage point (at least 1.25%) is taxed at 30%, which is 1.065% in 2026 and 1.164% in 2027. The tax-free basic level of SEK 300,000 applies to ISK and endowment insurance together.",
+        "Fund account: 0.4% of the funds' value on 1 January is taxed as standard income at 30%, and the gain is taxed at 30% when you sell. Custody account: dividends are taxed at 30% every year and the gain when you sell. Under More settings you can set how much of the custody account is funds.",
+        "With the preset values (SEK 100,000, SEK 2,500 a month for 20 years, 7% return, 0.30% fee, 2027) the result is about SEK 1.48 million in an ISK and SEK 1.49 million in endowment insurance, against about SEK 1.3 million in a fund account or custody account after the tax on the sale. The year-by-year table can be downloaded as CSV or Excel.",
+      ],
+      faq: [
+        { q: "Is ISK or endowment insurance better?", a: "The tax is almost the same. Endowment insurance is often slightly cheaper when the capital grows during the year, because only the value on 1 January counts, while ISK is cheaper when you deposit a lot in the second half of the year. The calculator shows the difference for your own figures." },
+        { q: "When does a fund account or custody account pay off?", a: "When the return is low or the borrowing rate is high, or when you save for a short time. The tax on the gain when you sell can then be lower than the standard tax on an ISK. With a normal return and a long time horizon, ISK and endowment insurance usually win." },
+        { q: "What is the tax-free basic level?", a: "From 2025 the first SEK 150,000 in ISK and endowment insurance is tax-free, and from 2026 the first SEK 300,000. The level applies to all your ISK and endowment insurance together, so if you have other savings there you can enter them under More settings." },
+        { q: "Why do I have to guess the borrowing rate?", a: "The standard tax on ISK and endowment insurance is based on the government borrowing rate on 30 November of the year before. It is known for 2026 and 2027 but not for the years after, so the calculator uses the average you enter." },
+      ],
+      related: [
+        { href: "/en/compound-interest", label: "Compound interest" },
+        { href: "/en/pension-savings-calculator", label: "Pension savings calculator" },
+        { href: "/en/articles/fees-that-eat-your-pension", label: "Article: Fees that eat your pension" },
       ],
     },
   },

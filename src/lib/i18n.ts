@@ -18,6 +18,7 @@ export const PAGE_PAIRS: readonly (readonly [string, string])[] = [
   ["/pensionskalkylator", "/en/pension-savings-calculator"],
   ["/pensionsmalkalkylatorn", "/en/replacement-rate-calculator"],
   ["/pensionskompassen", "/en/pension-compass"],
+  ["/jamfor-sparformer", "/en/savings-account-comparison"],
 ];
 
 // The English news items and articles name the Swedish one they translate ("translation_of"), which gives their pairs.
