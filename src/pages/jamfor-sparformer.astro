@@ -1,0 +1,27 @@
+---
+import AppFrame from "@/components/AppFrame.astro";
+import AppInfo from "@/components/AppInfo.astro";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { calculatorText } from "@/data/calculator-text";
+import { faqData } from "@/lib/seo";
+
+// The calculator is Savings Account Comparison.html of github.com/mathiasboos/Calculators, shown as it is
+// (scripts/sync-apps.mjs; a GitHub Action keeps it up to date). English page: /en/savings-account-comparison.
+const faq = calculatorText["sparformer"]["sv"].faq;
+---
+
+<BaseLayout
+  jsonLd={faqData(faq)}
+  title="ISK, kapitalförsäkring, fondkonto eller depå – Pensionslyft"
+  description="Jämför ISK, kapitalförsäkring, fondkonto och notariatdepå efter skatt och avgifter, år för år, med 2026 och 2027 års skatteregler."
+  ogDescription="Vilken sparform ger mest efter skatt på 5, 10, 20 eller 30 år?"
+>
+  <div class="mx-auto max-w-7xl px-4 pt-10 pb-14">
+    <h1 class="sr-only">Jämför sparformer</h1>
+    <AppFrame slug="sparformer" title="Jämför sparformer" />
+    <AppInfo slug="sparformer" />
+    <p class="mt-8 max-w-3xl text-sm leading-6 text-muted-foreground">
+      Beräkningen är en uppskattning och inte individuell rådgivning. Avkastningen är inte garanterad och skattereglerna kan ändras.
+    </p>
+  </div>
+</BaseLayout>

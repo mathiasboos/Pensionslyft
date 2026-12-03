@@ -48,6 +48,12 @@
       "commit": "c7a029fb9e3fe7bf7f8d20a6d1a60bae3c688914",
       "committedAt": "2026-11-14T08:29:51Z",
       "subject": "Pensionskompassen: manual capital starts from the estimate and means balances today"
+    },
+    "sparformer": {
+      "file": "Savings Account Comparison.html",
+      "commit": "bc30a7df435e1bbf9b2d4118ee5b8004c3be2920",
+      "committedAt": "2026-12-03T09:02:13+00:00",
+      "subject": "Savings comparison: share of funds in the custody account"
     }
   }
 }

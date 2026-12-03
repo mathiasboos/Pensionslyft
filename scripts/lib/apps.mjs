@@ -21,6 +21,7 @@ export const apps = [
   { slug: "pensionsoversikt", file: "Pension Overview.html", sv: "/pensionsoversikt", en: "/en/pension-overview", native: true },
   { slug: "pensionsmal", file: "Replacement rate goal calculator.html", sv: "/pensionsmalkalkylatorn", en: "/en/replacement-rate-calculator", native: true },
   { slug: "pensionskompassen", file: "Pensionskompassen_offline.html", sv: "/pensionskompassen", en: "/en/pension-compass", native: false },
+  { slug: "sparformer", file: "Savings Account Comparison.html", sv: "/jamfor-sparformer", en: "/en/savings-account-comparison", native: true },
 ];
 
 export const bySlug = (slug) => apps.find((a) => a.slug === slug);

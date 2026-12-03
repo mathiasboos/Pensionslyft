@@ -1,0 +1,27 @@
+---
+import AppFrame from "@/components/AppFrame.astro";
+import AppInfo from "@/components/AppInfo.astro";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { calculatorText } from "@/data/calculator-text";
+import { faqData } from "@/lib/seo";
+
+// The Swedish page is /jamfor-sparformer. The calculator is the same file, started in English.
+const faq = calculatorText["sparformer"]["en"].faq;
+---
+
+<BaseLayout
+  jsonLd={faqData(faq)}
+  title="ISK, endowment insurance or custody account – Pensionslyft"
+  description="Compare ISK, endowment insurance, fund account and custody account after tax and fees, year by year, with the Swedish 2026 and 2027 tax rules."
+  ogDescription="Which way of saving gives the most after tax over 5, 10, 20 or 30 years?"
+>
+  <div class="mx-auto max-w-7xl px-4 pt-10 pb-14">
+    <h1 class="sr-only">Compare savings accounts</h1>
+    <AppFrame slug="sparformer" title="Compare savings accounts" />
+    <AppInfo slug="sparformer" />
+    <p class="mt-8 max-w-3xl text-sm leading-6 text-muted-foreground">
+      The calculation is an estimate and not individual advice. The return is not guaranteed and the tax rules can
+      change. Amounts are in Swedish kronor (kr).
+    </p>
+  </div>
+</BaseLayout>
