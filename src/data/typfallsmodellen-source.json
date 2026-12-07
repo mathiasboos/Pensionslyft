@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/mathiasboos/Typfallsmodellen",
-  "commit": "1790d39b855e7cd9b0165e74211817484e35e099",
-  "committedAt": "2026-12-07T13:28:13Z",
-  "subject": "Pensionsbrygga: an occupational pension of one's own, and two figure fixes (#34)"
+  "commit": "722f49a870f6b6b54da283a25623bdb6909644ca",
+  "committedAt": "2026-12-07T15:49:02Z",
+  "subject": "Pensionsbrygga: give the occupational pension a capital (#35)"
 }
