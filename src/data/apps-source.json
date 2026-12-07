@@ -45,9 +45,9 @@
     },
     "pensionskompassen": {
       "file": "Pensionskompassen_offline.html",
-      "commit": "c7a029fb9e3fe7bf7f8d20a6d1a60bae3c688914",
-      "committedAt": "2026-11-14T08:29:51Z",
-      "subject": "Pensionskompassen: manual capital starts from the estimate and means balances today"
+      "commit": "4fc50b3ba77dfde3895e0da52161a5e753b69940",
+      "committedAt": "2026-12-07T08:00:22Z",
+      "subject": "Engine review fixes, yield-tax floors, notify pensionslyft.se for Income Pension Timing (#70)"
     },
     "sparformer": {
       "file": "Savings Account Comparison.html",
@@ -57,9 +57,9 @@
     },
     "inkomstpension": {
       "file": "Income Pension Timing.html",
-      "commit": "373e45831b5b162e956354bf3b4d1535023b949b",
-      "committedAt": "2026-12-06T19:52:03+00:00",
-      "subject": "Income Pension Timing: compare taking the income pension early or late (#69)"
+      "commit": "4fc50b3ba77dfde3895e0da52161a5e753b69940",
+      "committedAt": "2026-12-07T08:00:22Z",
+      "subject": "Engine review fixes, yield-tax floors, notify pensionslyft.se for Income Pension Timing (#70)"
     }
   }
 }

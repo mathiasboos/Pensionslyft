@@ -405,12 +405,6 @@ body {
     if(DELNINGSTAL_IP[y]) return DELNINGSTAL_IP[y];
     return DELNINGSTAL_IP[y < 1938 ? 1938 : 2034];   // clamp into range
   }
-  function delningstalCohort(birthYear){
-    var y = parseInt(birthYear);
-    if(!y || isNaN(y)) y = 1959;
-    if(DELNINGSTAL_IP[y]) return DELNINGSTAL_IP[y];
-    return DELNINGSTAL_IP[y < 1938 ? 1938 : 2034];   // clamp into range
-  }
   function getDelningstal(age, birthYear){
     if(age == null || isNaN(age)) return 0;
     if(age < 62) return 0;          // inkomstpension not payable before 62
@@ -651,7 +645,7 @@ body {
     first: 1960,
     incomeIndex: [6.54,6.98,7.45,7.98,8.45,9.01,9.75,10.78,11.4,11.82,12.38,13.49,14.5,15.61,16.79,18.45,20.83,23.8,26.72,29,30.81,34.63,38.68,40.89,43.81,47.03,50.69,53.41,56.75,62.7,68.71,76.78,84.79,86.32,89.12,90.79,92.41,94.08,96.75,100,101.73,103.2,106.16,111.79,115.64,118.41,121.65,125.57,131.18,139.26,139.74,142.34,149.32,154.84,155.61,158.91,162.14,168.16,170.73,175.96,182.58,186.52,194.19,203.13,208.41,220.23,228.08],
     ibb: [4200,4300,4500,4700,4800,5000,5300,5500,5700,5800,6000,6400,7100,7300,8100,9000,9700,10700,11800,13100,13900,16100,17800,19400,20300,21800,23300,24100,25800,27900,29700,32200,33700,34400,35200,36000,36800,37000,37100,37200,37300,37700,38800,40900,42300,43300,44500,45900,48000,50900,51100,52100,54600,56600,56900,58100,59300,61500,62500,64400,66800,68200,71000,74300,76200,80600,83400],
-    fundYield: [0.00600548,-0.00596963,-0.0840074,0.237996,0.162243,0.074354,-0.227384,0.036554,0.340374,0.025008,-0.225931,0.213926,0.102459,-0.00247344,-0.0186291,0.28986,0.0127581,-0.161814,0.161851,-0.00499119,0.226008,0.568522,0.349974,0.657547,-0.1115,0.254611,0.510447,-0.0786603,0.518817,0.244734,-0.310636,0.0547397,-0.00547249,0.537222,0.0484697,0.180123,0.379851,0.24951,0.10575,0.037,0.007,-0.111,-0.312231,0.178273,0.0875018,0.305526,0.121401,0.0566368,-0.341568,0.346855,0.121513,-0.106874,0.121255,0.211,0.207,0.064,0.108555,0.125695,-0.0340607,0.295329,0.0635646,0.290724,-0.124405,0.175792,0.233542,0.044435],   // 1960–2025, nominal, before fees
+    fundYield: [0.00600548,-0.00596963,-0.0840074,0.237996,0.162243,0.074354,-0.227384,0.036554,0.340374,0.025008,-0.225931,0.213926,0.102459,-0.00247344,-0.0186291,0.28986,0.0127581,-0.161814,0.161851,-0.00499119,0.226008,0.568522,0.349974,0.657547,-0.1115,0.254611,0.510447,-0.0786603,0.518817,0.244734,-0.310636,0.0547397,-0.00547249,0.537222,0.0484697,0.180123,0.379851,0.24951,0.10575,0.037,0.007,-0.111,-0.312231,0.178273,0.0875018,0.305526,0.121401,0.0566368,-0.341568,0.346855,0.121513,-0.106874,0.121255,0.211,0.207,0.064,0.108555,0.125695,-0.0340607,0.295329,0.0635646,0.290724,-0.124405,0.175792,0.233542,0.044435],   // 1960–2025, nominal, before fees (how each pension charges them: occKept, PP_RETURNS_NET_OF_FEES)
     keptAfterFees: [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0.997,0.997,0.997,0.997,0.9973,0.9978,0.9984,0.9984,0.998,0.9975,0.9976,0.998634,0.998798,0.99863,0.99855,0.998717,0.998893,0.998808,0.998657,0.999296,0.999143,0.998578,0.99949,0.999687,0.999734,0.999749],  // 1960–2025, premiepension 'kvar efter total avgift'
     slr: {1998:.05,1999:.0489,2000:.0534,2001:.0497,2002:.0515,2003:.0439,2004:.043,2005:.0325,2006:.0361,2007:.0413,2008:.0388,2009:.0309,2010:.0277,2011:.0258,2012:.0152,2013:.02,2014:.0163,2015:.0058,2016:.0034,2017:.0051,2018:.0048,2019:.0004,2020:-.0007,2021:.0016,2022:.0194,2023:.0262,2024:.0196,2025:.0255}  // Statslåneräntan, year = the year before the tax year
   };
@@ -683,6 +677,7 @@ body {
     var fy = OCC_HIST.fundYield;
     return y - OCC_HIST.first < fy.length ? 1 + fy[y - OCC_HIST.first] : 1 + ctx.ret;
   }
+  // Occupational pensions pay the premium pension's fee factor, as the workbook: VBA TP_avg = PP_avg ("antas vara lika effektiv som fondtorget"). The premium pension itself pays none (PP_RETURNS_NET_OF_FEES).
   function occKept(y){
     var k = OCC_HIST.keptAfterFees;
     return (y >= OCC_HIST.first && y - OCC_HIST.first < k.length) ? k[y - OCC_HIST.first] : 1;
@@ -1045,6 +1040,10 @@ body {
     if(!(base > 0)) return 0;
     return ppAvgift(iy) * base * (iy - ctx.by > 64 ? 1 : andelNya(ctx.by));
   }
+  // Fund-manager fee in kr (PPMavg, incl. the workbook's caps; flat 100 kr from 2019). Not deducted:
+  // the workbook's default "efter fondavgifter" makes PPMavg return 0 (port: returnsNetOfFees). So the premium
+  // pension earns fundYield with no fee, while occupational pensions multiply it by keptAfterFees (occKept,
+  // VBA TP_avg = PP_avg): the workbook's own asymmetry, kept on purpose.
   const PP_RETURNS_NET_OF_FEES = true;
   function ppFee(y, bal, yv){
     var raw = bal * (1 - occKept(y)) * (y < 2011 ? 1 : Math.sqrt(yv));
@@ -1081,7 +1080,7 @@ body {
   var TM_SCHEMES = [["own", "Eget belopp (skriv in kapitalet)", "Own amount (enter the capital)"], ["itp1", "ITP 1", "ITP 1"], ["saflo", "SAF-LO", "SAF-LO"],
     ["akapkr", "AKAP-KR", "AKAP-KR"], ["pa16a1", "PA16 Avdelning 1", "PA16 Division 1"]];
   // Pension-qualifying income (no PGB items), as in Pensionskompassen
-  function rightsBase(ctx, a, iy) {
+  function rightsBase(ctx, a, iy, kind) {   // kind ('ip'/'gp'/'pp'/'tp'): only the planner's PGB rule uses it
     return (iy >= a.cs && iy <= a.ce && ctxWorking(ctx, iy))
       ? ipPgi(iy, occWage(ctx, iy), occIbb(ctx, iy), ipAt(OCC_IP.pbb, iy), ipAt(OCC_IP.fpb, iy)) : 0;
   }
@@ -1253,7 +1252,11 @@ body {
   // surplus is saved there. Savings are drawn mid-year: balance × √(1+r) is available, the rest grows another
   // half-year. ISK tax = (SLR + 1 pp) × 30 % on the year's average balance above the tax-free level; the occupational
   // capital pays avkastningsskatt SLR × 15 % (in its rate).
-  function occRate(p) { return (p.ret - p.fee) / 100 - p.slr * 0.15 / 100; }
+  // Statutory floors on the government borrowing rate (VBA avkskatt): pension capital at least 0,5 % (from 2017),
+  // ISK / kapitalförsäkring at least 1,25 % (SLR + 1 pp, SLR floored at 0,25 %)
+  function slrPension(slr) { return Math.max(slr, 0.5); }
+  function slrIsk(slr) { return Math.max(slr + 1, 1.25); }
+  function occRate(p) { return (p.ret - p.fee) / 100 - slrPension(p.slr) * 0.15 / 100; }
   function annuityFactor(p, age, years, r) {      // payment at the start of each year
     var v = 1 / (1 + r), f = 0, t;
     if (years > 0) { for (t = 0; t < years; t++) f += Math.pow(v, t); return f; }
@@ -1269,7 +1272,7 @@ body {
   function simulate(p, o, toAge) {
     var rows = [], isk = p.isk, cumUnc = 0, cumTax = 0, cumIp = 0, cumNetIp = 0, cumNet = 0;
     var r = (p.ret - p.fee) / 100, h = Math.sqrt(1 + r);
-    var ytK = (p.slr + 1) * 0.30 / 100;
+    var ytK = slrIsk(p.slr) * 0.30 / 100;
     var tcap = p.tax ? (p.mun + p.church) / 100 : 0;
     var g = p.ipReal / 100;
     var plan = occPlan(p, o), occBal = p.occ;
@@ -1682,8 +1685,10 @@ body {
     };
     $("occ-hint").textContent = (s.occDiff ? tr("Val A: ", "Choice A: ") : "") + occTxt(p.A, c.A);
     $("bocc-hint").textContent = occTxt(p.B, c.B);
-    $("slr-hint").textContent = tr("Skatten på ISK blir " + formatPercent((s.slr + 1) * 0.3, 3) + " av kapitalet över den skattefria nivån, avkastningsskatten på tjänstepension " + formatPercent(s.slr * 0.15, 3) + " per år.",
-      "The ISK tax is " + formatPercent((s.slr + 1) * 0.3, 3) + " of the capital above the tax-free level, the yield tax on occupational pension " + formatPercent(s.slr * 0.15, 3) + " a year.");
+    $("slr-hint").textContent = tr("Skatten på ISK blir " + formatPercent(slrIsk(s.slr) * 0.3, 3) + " av kapitalet över den skattefria nivån, avkastningsskatten på tjänstepension " + formatPercent(slrPension(s.slr) * 0.15, 3) + " per år." +
+      (s.slr < 0.5 ? " Räntan räknas som lägst " + (s.slr < 0.25 ? "1,25 % för ISK och " : "") + "0,5 % för pensionen." : ""),
+      "The ISK tax is " + formatPercent(slrIsk(s.slr) * 0.3, 3) + " of the capital above the tax-free level, the yield tax on occupational pension " + formatPercent(slrPension(s.slr) * 0.15, 3) + " a year." +
+      (s.slr < 0.5 ? " The rate counts as at least " + (s.slr < 0.25 ? "1.25% for the ISK and " : "") + "0.5% for the pension." : ""));
     $("later-hint").textContent = tr("Det blir " + formatSek(s.spend * s.laterPct / 100) + " per år från " + s.laterAge + " år.", "That is " + formatSek(s.spend * s.laterPct / 100) + " a year from age " + s.laterAge + ".");
     renderTm(s);
     var cl = chartList();
@@ -2055,7 +2060,7 @@ body {
       "<p>Varje år från att du slutar arbeta jämförs två val: inkomstpensionen från en tidig ålder med ett lägre belopp (A) eller från en senare ålder med ett högre belopp (B). Allt annat är lika: samma utgifter, samma sparande, samma tjänstepension och premiepension (om du inte väljer en annan tjänstepensionsutbetalning i val B).</p>" +
       "<h3>Pengarna</h3><ul><li>Pensionerna beskattas tillsammans. Det som fattas upp till dina utgifter tas ur sparandet (ISK), skattefritt. Blir det över sparas det på ISK.</li>" +
       "<li>Tjänstepensionen betalas ut från den ålder och under den tid du väljer. Beloppet räknas fram ur kapitalet med samma avkastning; livsvarigt med hänsyn till livslängden, så som ett försäkringsbolag gör. Försäkringsbolagets eget belopp kan skilja sig.</li>" +
-      "<li>Uttag ur sparandet görs mitt i året. Sparandet växer med avkastningen minus avgift; ISK-skatten är (statslåneräntan + 1 procentenhet) × 30 % av årets genomsnittliga kapital över den skattefria nivån. Tjänstepensionen betalar avkastningsskatt (statslåneräntan × 15 %).</li>" +
+      "<li>Uttag ur sparandet görs mitt i året. Sparandet växer med avkastningen minus avgift; ISK-skatten är (statslåneräntan + 1 procentenhet, lägst 1,25 %) × 30 % av årets genomsnittliga kapital över den skattefria nivån. Tjänstepensionen betalar avkastningsskatt (statslåneräntan, lägst 0,5 %, × 15 %).</li>" +
       "<li>Tar sparandet slut räknas det som inte kan täckas som ett minus i kapitalet, så att valen går att jämföra även då.</li></ul>" +
       "<h3>Skatten</h3><p>Som i Typfallsmodellen (Pensionsmyndigheten): grundavdrag efter ålder (förhöjt grundavdrag från riktåldern + 1, enligt de övergångsregler som gäller), kommunalskatt och begravningsavgift på den beskattningsbara inkomsten, statlig skatt över skiktgränsen 643 000 kr och public service-avgift. Inget jobbskatteavdrag. 2026 års regler gäller alla år, eftersom allt är i dagens penningvärde. Det förhöjda grundavdraget gör att samma pension beskattas lägre när du blivit äldre – därför kan det löna sig att leva på skattefritt sparande de första åren och ta den skattepliktiga pensionen senare.</p>" +
       "<h3>Brytpunkt och avkastning på att vänta</h3><ul><li><b>Brytpunkt efter skatt</b>: den första åldern då val B har lika mycket eller mer kapital kvar än val A, med skatt och avkastning.</li>" +
@@ -2069,7 +2074,7 @@ body {
       "<p>For every year from when you stop working it compares two choices: the income pension from an early age with a smaller amount (A) or from a later age with a larger amount (B). Everything else is the same: the same spending, savings, occupational pension and premium pension (unless you choose a different occupational payout in choice B).</p>" +
       "<h3>The money</h3><ul><li>The pensions are taxed together. What is missing up to your spending is taken from savings (ISK), tax-free. A surplus is saved on the ISK.</li>" +
       "<li>The occupational pension is paid from the age and for the period you choose. The amount is worked out from the capital with the same return; lifelong payouts allow for life expectancy, as an insurer does. The insurer's own amount may differ.</li>" +
-      "<li>Withdrawals from savings are made mid-year. Savings grow with the return less the fee; the ISK tax is (the government borrowing rate + 1 percentage point) × 30% of the year's average capital above the tax-free level. The occupational pension pays yield tax (borrowing rate × 15%).</li>" +
+      "<li>Withdrawals from savings are made mid-year. Savings grow with the return less the fee; the ISK tax is (the government borrowing rate + 1 percentage point, at least 1.25%) × 30% of the year's average capital above the tax-free level. The occupational pension pays yield tax (the borrowing rate, at least 0.5%, × 15%).</li>" +
       "<li>If the savings run out, what cannot be covered counts as a minus in the capital, so the choices can still be compared.</li></ul>" +
       "<h3>The tax</h3><p>As in Typfallsmodellen (the Swedish Pensions Agency's model): basic allowance by age (higher basic allowance from the target retirement age + 1, under the transition rules), municipal tax and burial fee on the taxable income, state tax above the SEK 643,000 threshold and the public service fee. No earned income tax credit. The 2026 rules apply to every year, since everything is in today's money. The higher basic allowance taxes the same pension less once you are older – which is why living on tax-free savings in the first years and taking the taxable pension later can pay off.</p>" +
       "<h3>Break-even and the return on waiting</h3><ul><li><b>Break-even after tax</b>: the first age at which choice B has as much capital left as choice A, or more, with tax and returns.</li>" +
