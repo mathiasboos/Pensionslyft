@@ -1,7 +1,7 @@
 {
   "repository": "https://github.com/mathiasboos/Calculators",
   "path": "Retirement_Planner.html",
-  "commit": "b9b5268629eccf7c255bfd68523104c074657f3d",
-  "committedAt": "2026-11-13T14:18:26+01:00",
-  "subject": "Guide: you can add pensions while it is running (#56)"
+  "commit": "4fc50b3ba77dfde3895e0da52161a5e753b69940",
+  "committedAt": "2026-12-07T08:00:22Z",
+  "subject": "Engine review fixes, yield-tax floors, notify pensionslyft.se for Income Pension Timing (#70)"
 }

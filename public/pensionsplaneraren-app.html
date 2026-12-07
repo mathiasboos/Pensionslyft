@@ -3999,8 +3999,9 @@ const START_YEAR = 2026;
 // yt, so an account can be overridden. Verify every December.
 const SLR_DEFAULT = 0.025;
 function slrNow(){ var v = getParam('slr'); return (isFinite(v) && v >= 0) ? v / 100 : SLR_DEFAULT; }
-function ytKDefault(){ return (slrNow() + 0.01) * 0.30; }   // ISK / kapitalförsäkring: (SLR + 1 pp) × 30 %
-function ytPDefault(){ return slrNow() * 0.15; }            // Pension insurance: SLR × 15 %
+// Statutory floors as VBA avkskatt (and occTax): ISK / KF at least 1,25 %, pension at least 0,5 % (from 2017)
+function ytKDefault(){ return Math.max(slrNow() + 0.01, 0.0125) * 0.30; }   // ISK / kapitalförsäkring: (SLR + 1 pp) × 30 %
+function ytPDefault(){ return Math.max(slrNow(), 0.005) * 0.15; }          // Pension insurance: SLR × 15 %
 // Fribelopp for ISK + kapitalförsäkring, per person, shared across the accounts (2026 level).
 // Used both by the Income tab and by the projection's schablonskatt. Verify every December.
 const ISK_FRI = 300000;
@@ -4753,7 +4754,7 @@ const OCC_HIST = {
   first: 1960,
   incomeIndex: [6.54,6.98,7.45,7.98,8.45,9.01,9.75,10.78,11.4,11.82,12.38,13.49,14.5,15.61,16.79,18.45,20.83,23.8,26.72,29,30.81,34.63,38.68,40.89,43.81,47.03,50.69,53.41,56.75,62.7,68.71,76.78,84.79,86.32,89.12,90.79,92.41,94.08,96.75,100,101.73,103.2,106.16,111.79,115.64,118.41,121.65,125.57,131.18,139.26,139.74,142.34,149.32,154.84,155.61,158.91,162.14,168.16,170.73,175.96,182.58,186.52,194.19,203.13,208.41,220.23,228.08],
   ibb: [4200,4300,4500,4700,4800,5000,5300,5500,5700,5800,6000,6400,7100,7300,8100,9000,9700,10700,11800,13100,13900,16100,17800,19400,20300,21800,23300,24100,25800,27900,29700,32200,33700,34400,35200,36000,36800,37000,37100,37200,37300,37700,38800,40900,42300,43300,44500,45900,48000,50900,51100,52100,54600,56600,56900,58100,59300,61500,62500,64400,66800,68200,71000,74300,76200,80600,83400],
-  fundYield: [0.00600548,-0.00596963,-0.0840074,0.237996,0.162243,0.074354,-0.227384,0.036554,0.340374,0.025008,-0.225931,0.213926,0.102459,-0.00247344,-0.0186291,0.28986,0.0127581,-0.161814,0.161851,-0.00499119,0.226008,0.568522,0.349974,0.657547,-0.1115,0.254611,0.510447,-0.0786603,0.518817,0.244734,-0.310636,0.0547397,-0.00547249,0.537222,0.0484697,0.180123,0.379851,0.24951,0.10575,0.037,0.007,-0.111,-0.312231,0.178273,0.0875018,0.305526,0.121401,0.0566368,-0.341568,0.346855,0.121513,-0.106874,0.121255,0.211,0.207,0.064,0.108555,0.125695,-0.0340607,0.295329,0.0635646,0.290724,-0.124405,0.175792,0.233542,0.044435],   // 1960–2025, nominal, before fees
+  fundYield: [0.00600548,-0.00596963,-0.0840074,0.237996,0.162243,0.074354,-0.227384,0.036554,0.340374,0.025008,-0.225931,0.213926,0.102459,-0.00247344,-0.0186291,0.28986,0.0127581,-0.161814,0.161851,-0.00499119,0.226008,0.568522,0.349974,0.657547,-0.1115,0.254611,0.510447,-0.0786603,0.518817,0.244734,-0.310636,0.0547397,-0.00547249,0.537222,0.0484697,0.180123,0.379851,0.24951,0.10575,0.037,0.007,-0.111,-0.312231,0.178273,0.0875018,0.305526,0.121401,0.0566368,-0.341568,0.346855,0.121513,-0.106874,0.121255,0.211,0.207,0.064,0.108555,0.125695,-0.0340607,0.295329,0.0635646,0.290724,-0.124405,0.175792,0.233542,0.044435],   // 1960–2025, nominal, before fees (how each pension charges them: occKept, PP_RETURNS_NET_OF_FEES)
   keptAfterFees: [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0.997,0.997,0.997,0.997,0.9973,0.9978,0.9984,0.9984,0.998,0.9975,0.9976,0.998634,0.998798,0.99863,0.99855,0.998717,0.998893,0.998808,0.998657,0.999296,0.999143,0.998578,0.99949,0.999687,0.999734,0.999749],  // 1960–2025, premiepension 'kvar efter total avgift'
   slr: {1998:.05,1999:.0489,2000:.0534,2001:.0497,2002:.0515,2003:.0439,2004:.043,2005:.0325,2006:.0361,2007:.0413,2008:.0388,2009:.0309,2010:.0277,2011:.0258,2012:.0152,2013:.02,2014:.0163,2015:.0058,2016:.0034,2017:.0051,2018:.0048,2019:.0004,2020:-.0007,2021:.0016,2022:.0194,2023:.0262,2024:.0196,2025:.0255}  // Statslåneräntan, year = the year before the tax year
 };
@@ -4860,6 +4861,7 @@ function occYieldFactor(ctx, y){
   var fy = OCC_HIST.fundYield;
   return y - OCC_HIST.first < fy.length ? 1 + fy[y - OCC_HIST.first] : 1 + ctx.ret;
 }
+// Occupational pensions pay the premium pension's fee factor, as the workbook: VBA TP_avg = PP_avg ("antas vara lika effektiv som fondtorget"). The premium pension itself pays none (PP_RETURNS_NET_OF_FEES).
 function occKept(y){
   var k = OCC_HIST.keptAfterFees;
   return (y >= OCC_HIST.first && y - OCC_HIST.first < k.length) ? k[y - OCC_HIST.first] : 1;
@@ -5531,7 +5533,9 @@ function ppRatt(ctx, a, y){
   return ppAvgift(iy) * base * (iy - ctx.by > 64 ? 1 : andelNya(ctx.by));
 }
 // Fund-manager fee in kr (PPMavg, incl. the workbook's caps; flat 100 kr from 2019). Not deducted:
-// the workbook's default "efter fondavgifter" makes PPMavg return 0 (port: returnsNetOfFees).
+// the workbook's default "efter fondavgifter" makes PPMavg return 0 (port: returnsNetOfFees). So the premium
+// pension earns fundYield with no fee, while occupational pensions multiply it by keptAfterFees (occKept,
+// VBA TP_avg = PP_avg): the workbook's own asymmetry, kept on purpose.
 const PP_RETURNS_NET_OF_FEES = true;
 function ppFee(y, bal, yv){
   var raw = bal * (1 - occKept(y)) * (y < 2011 ? 1 : Math.sqrt(yv));
