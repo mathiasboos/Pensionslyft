@@ -5,6 +5,7 @@ import {
   FileText,
   Flame,
   Gauge,
+  Hourglass,
   LineChart,
   Navigation,
   Newspaper,
@@ -168,16 +169,27 @@ const sparformer: NavItem = {
   keywords: ["isk eller kapitalförsäkring", "isk vs depå", "schablonskatt", "fondkonto skatt", "notariatdepå", "jämför sparformer"],
 };
 
+// Shown as it is in github.com/mathiasboos/Calculators (Income Pension Timing.html), see scripts/sync-apps.mjs.
+const inkomstpension: NavItem = {
+  href: "/inkomstpension-tidigt-eller-sent",
+  enHref: "/en/income-pension-timing",
+  title: "Inkomstpension tidigt eller sent?",
+  description: "Ta ut inkomstpensionen tidigt eller vänta på ett högre belopp? Se brytpunkten efter skatt och vad livslängden betyder.",
+  icon: Hourglass,
+  level: "Medel",
+  keywords: ["ta ut inkomstpension", "skjuta upp pensionen", "när ska jag ta ut pension", "brytpunkt pension", "förhöjt grundavdrag", "inkomstpension vid 70"],
+};
+
 // The simplest calculator, Ränta på ränta, comes first in the menu: "Lön och sparande" is the left column and starts with it.
 export const calculatorGroups: NavGroup[] = [
   { title: "Lön och sparande", items: [compound, sparformer, nettolon, fire] },
-  { title: "Pension", items: [pension, lonevaxling, replacement, compass, overview, planner, typfall] },
+  { title: "Pension", items: [pension, lonevaxling, replacement, compass, inkomstpension, overview, planner, typfall] },
 ];
 
 export const calculators: NavItem[] = calculatorGroups.flatMap((group) => group.items);
 
 /** The calculator shown in the "Utvalt" box of the Kalkylatorer menu: the newest one. */
-export const featuredCalculator: NavItem = sparformer;
+export const featuredCalculator: NavItem = inkomstpension;
 
 export const insights: NavItem[] = [
   {
@@ -243,6 +255,10 @@ const NAV_EN: Record<string, { title: string; description: string }> = {
   "/jamfor-sparformer": {
     title: "Compare savings accounts",
     description: "ISK, endowment insurance, fund account or custody account: see which gives the most after tax in 2026 and 2027.",
+  },
+  "/inkomstpension-tidigt-eller-sent": {
+    title: "Income pension: early or late?",
+    description: "Take the income pension early or wait for a larger amount? See the break-even age after tax and what life expectancy means.",
   },
   "/fire-kalkylator": {
     title: "FIRE calculator",

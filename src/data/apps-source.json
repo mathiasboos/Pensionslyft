@@ -54,6 +54,12 @@
       "commit": "63c2496d99b7f569950bc809d4739fb86e5857d2",
       "committedAt": "2026-12-03T11:08:55Z",
       "subject": "Savings comparison: tax comparison on its own tab, with a choice of saving forms (#66)"
+    },
+    "inkomstpension": {
+      "file": "Income Pension Timing.html",
+      "commit": "373e45831b5b162e956354bf3b4d1535023b949b",
+      "committedAt": "2026-12-06T19:52:03+00:00",
+      "subject": "Income Pension Timing: compare taking the income pension early or late (#69)"
     }
   }
 }
