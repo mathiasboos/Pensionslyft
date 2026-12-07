@@ -12,7 +12,7 @@ export interface CalculatorText {
   related: { href: string; label: string }[];
 }
 
-export type CalculatorSlug = "ranta-pa-ranta" | "pensionssparande" | "lonevaxling" | "fire" | "nettolon" | "pensionsoversikt" | "pensionsmal" | "pensionskompassen" | "sparformer";
+export type CalculatorSlug = "ranta-pa-ranta" | "pensionssparande" | "lonevaxling" | "fire" | "nettolon" | "pensionsoversikt" | "pensionsmal" | "pensionskompassen" | "sparformer" | "inkomstpension";
 
 const link = (href: string, text: string) => `<a href="${href}" class="text-primary underline underline-offset-2">${text}</a>`;
 
@@ -325,7 +325,7 @@ export const calculatorText: Record<CalculatorSlug, Record<Lang, CalculatorText>
       related: [
         { href: "/pensionsoversikt", label: "Pensionsöversikten" },
         { href: "/pensionskalkylator", label: "Pensionssparkalkylatorn" },
-        { href: "/artiklar/uttagsstrategi-nar-pensionen-borjar", label: "Artikel: Uttagsstrategi när pensionen börjar" },
+        { href: "/artiklar/uttagsstrategi-nar-pensionen-borjar", label: "Artikel: Uttagsstrategi" },
       ],
     },
     en: {
@@ -373,7 +373,7 @@ export const calculatorText: Record<CalculatorSlug, Record<Lang, CalculatorText>
         { href: "/pensionsplaneraren", label: "Pensionsplaneraren" },
         { href: "/typfallsmodellen", label: "Typfallsmodellen" },
         { href: "/pensionsmalkalkylatorn", label: "Pensionsmålkalkylatorn" },
-        { href: "/artiklar/uttagsstrategi-nar-pensionen-borjar", label: "Artikel: Uttagsstrategi när pensionen börjar" },
+        { href: "/artiklar/uttagsstrategi-nar-pensionen-borjar", label: "Artikel: Uttagsstrategi" },
       ],
     },
     en: {
@@ -443,6 +443,53 @@ export const calculatorText: Record<CalculatorSlug, Record<Lang, CalculatorText>
         { href: "/en/compound-interest", label: "Compound interest" },
         { href: "/en/pension-savings-calculator", label: "Pension savings calculator" },
         { href: "/en/articles/fees-that-eat-your-pension", label: "Article: Fees that eat your pension" },
+      ],
+    },
+  },
+  inkomstpension: {
+    sv: {
+      about: [
+        "Inkomstpensionen kan tas ut från tre år före din riktålder, och du kan vänta så länge du vill. Ju senare du börjar, desto högre blir beloppet varje månad, eftersom samma pension ska räcka färre år. Men under väntetiden behöver du leva på något annat. Kalkylatorn jämför två val år för år: att börja tidigt med ett lägre belopp (val A) eller att vänta och få ett högre (val B), medan sparandet och tjänstepensionen täcker dina utgifter under tiden. Du ser vid vilken ålder det lönar sig att ha väntat, efter skatt och med avkastning, och hur svaret beror på hur länge du lever.",
+        "Beloppen per månad före skatt hittar du på minpension.se eller pensionsmyndigheten.se. Du kan också låta Typfallsmodellen, Pensionsmyndighetens beräkningsmodell, räkna fram inkomstpension, premiepension, garantipension och inkomstpensionstillägg ur din lön, med samma motor som i " + link("/pensionsplaneraren", "Pensionsplaneraren") + ", och välja vilka delar som ska tas ut tidigt eller sent. Väljer du ett tjänstepensionsavtal (ITP 1, SAF-LO, AKAP-KR eller PA 16 avdelning 1) räknas även tjänstepensionens kapital fram. Allt är i dagens penningvärde.",
+      ],
+      how: [
+        "Pensionerna beskattas tillsammans, så som i Typfallsmodellen: grundavdrag efter ålder, kommunalskatt och begravningsavgift, statlig skatt över skiktgränsen 643 000 kr och public service-avgift, med 2026 års regler. Det som fattas upp till dina utgifter tas ur sparandet på ISK, och ISK-skatten räknas på kapitalet över den skattefria nivån på 300 000 kr. Tjänstepensionen betalas ut från den ålder och under den tid du väljer, livsvarigt eller under ett visst antal år.",
+        "Brytpunkten räknas på två sätt: efter skatt och med avkastning på sparandet, och så som den ofta beskrivs, bara inkomstpensionen före skatt och utan avkastning. Du ser också chansen att leva till brytpunkten, avkastningen på att vänta (internräntan) och ett belopp vägt med chansen att dö vid varje ålder. Chansen att leva kommer från en kurva med samma lutning som Typfallsmodellens dödlighetsantagande, anpassad till den återstående livslängd vid 65 år som du anger.",
+        "Med förinställda värden (född 1962, slutar arbeta vid 64 år, 15 000 kr i månaden från 64 år mot 19 000 kr från 70 år, utgifter på 400 000 kr om året efter skatt, 4,5 miljoner kronor på ISK och 2 miljoner kronor i tjänstepension) ger val A cirka 77 000 kr mer kvar efter skatt vid 90 år. Att vänta går jämnt ut vid 93 år, och chansen att leva så länge är ungefär 24 %. Tabellen År för år kan laddas ner som CSV eller Excel.",
+      ],
+      faq: [
+        { q: "Lönar det sig att vänta med inkomstpensionen?", a: "Det beror på hur länge du lever och på vad pengarna du lever på under väntetiden hade gett. Det högre beloppet tar igen det du avstått först efter många år. I exemplet med förinställda värden går det jämnt ut vid 93 år. Kalkylatorn visar brytpunkten för just dina siffror, efter skatt och med avkastning." },
+        { q: "Varför kan skatten tala för att ta pensionen senare?", a: "Från en viss ålder, som följer riktåldern, får du ett förhöjt grundavdrag, så samma pension beskattas lägre. Lever du på skattefritt sparande de första åren och tar den skattepliktiga pensionen senare kan du betala mindre skatt sammanlagt. Kalkylatorn räknar skatten för varje år." },
+        { q: "Var hittar jag mina belopp?", a: "På minpension.se eller pensionsmyndigheten.se ser du vad inkomstpensionen blir om du börjar vid olika åldrar. Ange beloppen per månad före skatt i dagens penningvärde. Du kan också låta Typfallsmodellen räkna fram dem ur din lön." },
+        { q: "Vad räknas inte med?", a: "Bostadstillägg, uttag av en del av pensionen (25, 50 eller 75 procent), lön efter att du slutat arbeta och efterlevandeskydd. Garantipension och inkomstpensionstillägg ingår bara när beloppen räknas fram med Typfallsmodellen." },
+      ],
+      related: [
+        { href: "/pensionskompassen", label: "Pensionskompassen" },
+        { href: "/typfallsmodellen", label: "Typfallsmodellen" },
+        { href: "/artiklar/uttagsstrategi-nar-pensionen-borjar", label: "Artikel: Uttagsstrategi" },
+        { href: "/artiklar/sa-fungerar-din-allmanna-pension", label: "Artikel: Så fungerar din allmänna pension" },
+      ],
+    },
+    en: {
+      about: [
+        "The income pension (inkomstpension) can be taken from three years before your target retirement age (riktålder), and you can wait as long as you like. The later you start, the larger the amount each month, because the same pension has to last fewer years. But while you wait you need to live on something else. The calculator compares two choices year by year: starting early with a smaller amount (choice A) or waiting for a larger one (choice B), while your savings and occupational pension cover your spending in the meantime. You see from what age waiting would have paid off, after tax and with returns, and how the answer depends on how long you live.",
+        "You find the amounts per month before tax on minpension.se or pensionsmyndigheten.se. You can also let Typfallsmodellen, the Swedish Pensions Agency's calculation model, work out the income pension, premium pension, guarantee pension and income pension supplement from your salary, with the same engine as the Retirement Planner, and choose which parts are taken early or late. If you choose an occupational pension agreement (ITP 1, SAF-LO, AKAP-KR or PA 16 Division 1), the occupational pension capital is worked out too. Everything is in today's money.",
+      ],
+      how: [
+        "The pensions are taxed together, as in Typfallsmodellen: basic allowance by age, municipal tax and burial fee, state tax above the SEK 643,000 threshold and the public service fee, with the 2026 rules. What is missing up to your spending is taken from savings in an investment savings account (ISK), and the ISK tax is charged on the capital above the tax-free level of SEK 300,000. The occupational pension is paid from the age and for the period you choose, for life or for a set number of years.",
+        "The break-even age is worked out in two ways: after tax and with the return on savings, and the way it is often described, the income pension alone before tax and without returns. You also see the chance of living to the break-even age, the return on waiting (the internal rate of return) and an amount weighted by the chance of dying at each age. The chance of living comes from a curve with the same slope as Typfallsmodellen's mortality assumption, fitted to the remaining life expectancy at 65 that you enter.",
+        "With the preset values (born 1962, stops working at 64, SEK 15,000 a month from 64 against SEK 19,000 from 70, spending of SEK 400,000 a year after tax, SEK 4.5 million in an ISK and SEK 2 million in occupational pension) choice A leaves about SEK 77,000 more after tax at 90. Waiting breaks even at 93, and the chance of living that long is about 24%. The year-by-year table can be downloaded as CSV or Excel.",
+      ],
+      faq: [
+        { q: "Does it pay to wait with the income pension?", a: "It depends on how long you live and on what the money you live on while you wait would have earned. The larger amount makes up for what you gave up only after many years. In the example with the preset values it breaks even at 93. The calculator shows the break-even age for your own figures, after tax and with returns." },
+        { q: "Why can the tax speak for taking the pension later?", a: "From a certain age, which follows the target retirement age, you get a higher basic allowance (förhöjt grundavdrag), so the same pension is taxed less. If you live on tax-free savings in the first years and take the taxable pension later, you can pay less tax in total. The calculator works out the tax for every year." },
+        { q: "Where do I find my amounts?", a: "On minpension.se or pensionsmyndigheten.se you can see what the income pension will be if you start at different ages. Enter the amounts per month before tax in today's money. You can also let Typfallsmodellen work them out from your salary." },
+        { q: "What is not included?", a: "Housing supplement (bostadstillägg), taking part of the pension (25, 50 or 75 percent), pay after you stop working and survivor cover. The guarantee pension and the income pension supplement are only included when the amounts come from Typfallsmodellen." },
+      ],
+      related: [
+        { href: "/en/pension-compass", label: "Pension Compass" },
+        { href: "/en/articles/withdrawal-strategy-getting-the-most-from-your-pension", label: "Article: Withdrawal strategy" },
+        { href: "/en/articles/how-your-public-pension-works", label: "Article: How your public pension works" },
       ],
     },
   },
