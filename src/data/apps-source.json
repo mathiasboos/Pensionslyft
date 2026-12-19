@@ -51,9 +51,9 @@
     },
     "sparformer": {
       "file": "Savings Account Comparison.html",
-      "commit": "4620cca067744a89dd8488ba814ef00b2045e348",
-      "committedAt": "2026-12-19T10:46:05Z",
-      "subject": "Savings comparison: salary exchange (löneväxling) vs ISK/KF after tax (#71)"
+      "commit": "fbfc3c6b1e40ebaaccffa24a599d44fdb043dc47",
+      "committedAt": "2026-12-19T12:25:36Z",
+      "subject": "Salary exchange: one payout tax, municipal tax list, breakdown of the difference (#72)"
     },
     "inkomstpension": {
       "file": "Income Pension Timing.html",
