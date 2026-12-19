@@ -51,9 +51,9 @@
     },
     "sparformer": {
       "file": "Savings Account Comparison.html",
-      "commit": "63c2496d99b7f569950bc809d4739fb86e5857d2",
-      "committedAt": "2026-12-03T11:08:55Z",
-      "subject": "Savings comparison: tax comparison on its own tab, with a choice of saving forms (#66)"
+      "commit": "4620cca067744a89dd8488ba814ef00b2045e348",
+      "committedAt": "2026-12-19T10:46:05Z",
+      "subject": "Savings comparison: salary exchange (löneväxling) vs ISK/KF after tax (#71)"
     },
     "inkomstpension": {
       "file": "Income Pension Timing.html",
