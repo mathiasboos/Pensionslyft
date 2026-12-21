@@ -51,9 +51,9 @@
     },
     "sparformer": {
       "file": "Savings Account Comparison.html",
-      "commit": "fbfc3c6b1e40ebaaccffa24a599d44fdb043dc47",
-      "committedAt": "2026-12-19T12:25:36Z",
-      "subject": "Salary exchange: one payout tax, municipal tax list, breakdown of the difference (#72)"
+      "commit": "7a8884426f9ae02aaac85b471e8cc8e42f41d01d",
+      "committedAt": "2026-12-21T16:02:30Z",
+      "subject": "Segment buttons grow on phones; new standalone salary exchange vs ISK/KF calculator (#73)"
     },
     "inkomstpension": {
       "file": "Income Pension Timing.html",
