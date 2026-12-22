@@ -1839,15 +1839,12 @@ body {
 
       // stats
       var vals = [lvN].concat(F.map(function (f) { return c.alt[f.key][i].net; })), mx = Math.max.apply(null, vals);
-      var beShort = !be0.first ? "–" : be0.cross.length
-        ? tr("Break-even år " + be0.cross[0].year + " (" + (s.taxYear + be0.cross[0].year - 1) + ")", "Break-even year " + be0.cross[0].year + " (" + (s.taxYear + be0.cross[0].year - 1) + ")")
-        : be0.first > 0 ? tr("Leder från första året", "Leads from the first year") : tr("Ingen break-even inom " + MAX_YEARS + " år", "No break-even within " + MAX_YEARS + " years");
       $("stats").innerHTML =
         tile(LV_COLOR, tr("Löneväxling", "Salary exchange"), formatSek(lvN), c.any && lvN >= mx - 0.5, []) +
         F.map(function (f, j) {
           return tile(f.color, f.name, formatSek(vals[j + 1]), c.any && vals[j + 1] >= mx - 0.5, []);   // the value after tax only (owner, Dec 2026)
         }).join("") +
-        tile(DEP_COLOR, tr("Skillnad mot ", "Difference vs ") + fb.name, c.any ? formatSignedSek(diff) : "–", false, c.any ? [beShort] : []);
+        tile(DEP_COLOR, tr("Skillnad mot ", "Difference vs ") + fb.name, c.any ? formatSignedSek(diff) : "–", false, []);   // the amount only (owner, Dec 2026)
 
       // per month
       var altSv = F.map(function (f) { return f.the; }).join(" eller "), altEn = F.map(function (f) { return f.the; }).join(" or ");
@@ -2627,11 +2624,19 @@ body {
   applyStatic();
   buildUI();
   shown = $("plot").clientWidth;
+  // Redraw on the next frame, not inside the observer callback: changing the layout there makes the browser report
+  // "ResizeObserver loop completed with undelivered notifications", which some viewers show as "Script error.".
+  var rzPending = false;
   resizeObs = new ResizeObserver(function () {
-    if (!$("taxpage").hidden) { renderYears(); return; }
-    if (!$("lvpage").hidden) { lvTab.resize(); return; }
-    var w = $("plot").clientWidth;
-    if (w !== shown && last) { shown = w; draw(last); }
+    if (rzPending) return;
+    rzPending = true;
+    requestAnimationFrame(function () {
+      rzPending = false;
+      if (!$("taxpage").hidden) { renderYears(); return; }
+      if (!$("lvpage").hidden) { lvTab.resize(); return; }
+      var w = $("plot").clientWidth;
+      if (w !== shown && last) { shown = w; draw(last); }
+    });
   });
   resizeObs.observe($("plot"));
   resizeObs.observe($("yc-plot"));

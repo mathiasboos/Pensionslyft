@@ -3,21 +3,21 @@
   "apps": {
     "ranta-pa-ranta": {
       "file": "Compound Interest Calculator.html",
-      "commit": "6dfd30e122fb175ab20dab7cf5be46ebbe85b27a",
-      "committedAt": "2026-12-03T09:41:09Z",
-      "subject": "Ränta på ränta: monthly saving always editable, goal 0 = no goal"
+      "commit": "b48e9ece1636697c6311f669edb6040f3f818648",
+      "committedAt": "2026-12-22T08:36:55Z",
+      "subject": "Difference tile shows the amount only; fix \"Script error.\" on mobile (#77)"
     },
     "pensionssparande": {
       "file": "Pension Savings Calculator.html",
-      "commit": "26d5dec77f22946114b7778c96a1b3a1623645da",
-      "committedAt": "2026-10-28T14:35:35+00:00",
-      "subject": "Add Excel download next to CSV in Compound Interest, Pension Savings and Pension Overview"
+      "commit": "b48e9ece1636697c6311f669edb6040f3f818648",
+      "committedAt": "2026-12-22T08:36:55Z",
+      "subject": "Difference tile shows the amount only; fix \"Script error.\" on mobile (#77)"
     },
     "lonevaxling": {
       "file": "Salary_Exchange.html",
-      "commit": "e814cec5fa6f8f811048a8dd7ba051f37a6ed60d",
-      "committedAt": "2026-10-28T17:12:30+00:00",
-      "subject": "Add Swedish/English language toggle to Salary_Exchange.html"
+      "commit": "b48e9ece1636697c6311f669edb6040f3f818648",
+      "committedAt": "2026-12-22T08:36:55Z",
+      "subject": "Difference tile shows the amount only; fix \"Script error.\" on mobile (#77)"
     },
     "fire": {
       "file": "FIRE_Calculator .html",
@@ -33,9 +33,9 @@
     },
     "pensionsoversikt": {
       "file": "Pension Overview.html",
-      "commit": "261b40f7274e5357fe04b47c9a52ee5544432394",
-      "committedAt": "2026-10-28T14:39:38+00:00",
-      "subject": "Merge main into claude/happy-edison-5gtmpq; re-apply Excel download on language-toggle version of Pension Overview"
+      "commit": "b48e9ece1636697c6311f669edb6040f3f818648",
+      "committedAt": "2026-12-22T08:36:55Z",
+      "subject": "Difference tile shows the amount only; fix \"Script error.\" on mobile (#77)"
     },
     "pensionsmal": {
       "file": "Replacement rate goal calculator.html",
@@ -51,15 +51,15 @@
     },
     "sparformer": {
       "file": "Savings Account Comparison.html",
-      "commit": "aeab6c82b76ee958cda920ba2f2c8307327bba4b",
-      "committedAt": "2026-12-22T08:28:31Z",
-      "subject": "Löneväxling: tiles after tax only, difference column, rewritten explanation (#76)"
+      "commit": "b48e9ece1636697c6311f669edb6040f3f818648",
+      "committedAt": "2026-12-22T08:36:55Z",
+      "subject": "Difference tile shows the amount only; fix \"Script error.\" on mobile (#77)"
     },
     "inkomstpension": {
       "file": "Income Pension Timing.html",
-      "commit": "4fc50b3ba77dfde3895e0da52161a5e753b69940",
-      "committedAt": "2026-12-07T08:00:22Z",
-      "subject": "Engine review fixes, yield-tax floors, notify pensionslyft.se for Income Pension Timing (#70)"
+      "commit": "b48e9ece1636697c6311f669edb6040f3f818648",
+      "committedAt": "2026-12-22T08:36:55Z",
+      "subject": "Difference tile shows the amount only; fix \"Script error.\" on mobile (#77)"
     }
   }
 }

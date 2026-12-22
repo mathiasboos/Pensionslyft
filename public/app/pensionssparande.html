@@ -596,12 +596,20 @@ footer {
   applyStatic();
   buildUI();
   shownWidth = $("plot").clientWidth;
+  // Redraw on the next frame: changing the layout inside the observer callback makes the browser report
+  // "ResizeObserver loop completed with undelivered notifications" (shown as "Script error." in some viewers).
+  let rzPending = false;
   resizeObs = new ResizeObserver(() => {
-    const width = $("plot").clientWidth;
-    if (width !== shownWidth && lastChart) {
-      shownWidth = width;
-      drawChart(...lastChart);
-    }
+    if (rzPending) return;
+    rzPending = true;
+    requestAnimationFrame(() => {
+      rzPending = false;
+      const width = $("plot").clientWidth;
+      if (width !== shownWidth && lastChart) {
+        shownWidth = width;
+        drawChart(...lastChart);
+      }
+    });
   });
   resizeObs.observe($("plot"));
 })();

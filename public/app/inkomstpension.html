@@ -2255,9 +2255,17 @@ body {
   applyStatic();
   buildUI();
   var shown = 0;
+  // Redraw on the next frame: changing the layout inside the observer callback makes the browser report
+  // "ResizeObserver loop completed with undelivered notifications" (shown as "Script error." in some viewers).
+  var rzPending = false;
   new ResizeObserver(function () {
-    var w = $("plot1").clientWidth;
-    if (w !== shown && last) { shown = w; renderChart(); renderSources(); }
+    if (rzPending) return;
+    rzPending = true;
+    requestAnimationFrame(function () {
+      rzPending = false;
+      var w = $("plot1").clientWidth;
+      if (w !== shown && last) { shown = w; renderChart(); renderSources(); }
+    });
   }).observe($("app"));
 })();
 </script>
