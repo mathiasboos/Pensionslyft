@@ -51,9 +51,9 @@
     },
     "sparformer": {
       "file": "Savings Account Comparison.html",
-      "commit": "f6d7d7bdff45d3b04643e726b12274fe13897c63",
-      "committedAt": "2026-12-22T08:48:49Z",
-      "subject": "Sparkalkyl: 6,5 % default return, fees per form, settings only for chosen forms (#78)"
+      "commit": "202e6805284d682bc96e8598c6d9edb541b03657",
+      "committedAt": "2026-12-22T08:55:06Z",
+      "subject": "Sparkalkyl: difference column in the horizon table; explanations fold (#79)"
     },
     "inkomstpension": {
       "file": "Income Pension Timing.html",

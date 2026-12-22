@@ -119,6 +119,9 @@ td.up { color: var(--fg); font-weight: 600; }
 .formtab[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
 .formtab[aria-pressed="true"] i { box-shadow: 0 0 0 1.5px var(--primary-fg); }
 .formtabs .hint { flex-basis: 100%; margin: 2px 0 0; }
+.formtabs > details.fold { flex-basis: 100%; }
+.formtabs > details.fold > summary { margin-top: 0; }
+.yc details.fold > .mine { margin-top: 6px; }
 .ycyears { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 12px 0 0; }
 .ycyears .lab { font-size: 0.8125rem; font-weight: 500; margin-right: 4px; }
 .hint { font-size: 0.75rem; color: var(--muted-fg); margin: 6px 0 0; }
@@ -592,25 +595,49 @@ body {
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
 
   // ─── UI builders ──────────────────────────────────────────────────────────
+  // Explanations fold away behind a small arrow ("Förklaring"), as in the Löneväxling tab; which ones are open
+  // survives re-rendering (`foldOpen`, keys prefixed "c-" so they never meet the tab's own).
+  var foldOpen = {};
+  function fold(key, inner, label) {
+    key = "c-" + key;
+    return '<details class="fold" data-fold="' + key + '"' + (foldOpen[key] ? " open" : "") + "><summary>" + esc(label || tr("Förklaring", "Explanation")) + "</summary>" + inner + "</details>";
+  }
+  function hintBox(id, text) { return fold(id, '<p class="hint"' + (id ? ' id="' + id + '"' : "") + ">" + (text || "") + "</p>"); }
+  // The note: every <h3> section folds (its heading is the summary).
+  function foldNote(el) {
+    var kids = Array.prototype.slice.call(el.childNodes), out = [], cur = null;
+    kids.forEach(function (n) {
+      if (n.nodeName === "H3") {
+        var key = "c-note-" + out.length;
+        cur = document.createElement("details"); cur.className = "fold note-sec"; cur.dataset.fold = key; if (foldOpen[key]) cur.open = true;
+        var sm = document.createElement("summary"); sm.textContent = n.textContent; cur.appendChild(sm); out.push(cur);
+      } else if (cur && n.nodeName !== "H2") cur.appendChild(n);
+      else out.push(n);
+    });
+    el.innerHTML = ""; out.forEach(function (n) { el.appendChild(n); });
+  }
+  document.addEventListener("toggle", function (e) {
+    var d = e.target; if (d && d.dataset && d.dataset.fold && d.dataset.fold.indexOf("c-") === 0) foldOpen[d.dataset.fold] = d.open;
+  }, true);
   function amountField(id, label, key, step, extra, hintId) {
     var unit = tr("kr", "SEK");
     return '<div class="field"><div class="fieldhead"><label for="' + id + '">' + label + "</label>" + (extra || "") + '</div><div class="row">' +
       '<button type="button" class="step" data-step="' + key + '" data-dir="-1" aria-label="' + tr("Minska", "Decrease") + " " + label.toLowerCase() + '">−</button>' +
       '<div class="num"><input id="' + id + '" data-key="' + key + '" data-stepby="' + step + '" type="text" inputmode="numeric" autocomplete="off" /><span>' + unit + "</span></div>" +
       '<button type="button" class="step" data-step="' + key + '" data-dir="1" aria-label="' + tr("Öka", "Increase") + " " + label.toLowerCase() + '">+</button></div>' +
-      (hintId ? '<p class="hint" id="' + hintId + '"></p>' : "") + "</div>";
+      (hintId ? hintBox(hintId) : "") + "</div>";
   }
   function pctField(id, label, key, step, hintId) {
     return '<div class="field"><div class="fieldhead"><label for="' + id + '">' + label + '</label></div><div class="row">' +
       '<button type="button" class="step" data-step="' + key + '" data-dir="-1" aria-label="' + tr("Minska", "Decrease") + " " + label.toLowerCase() + '">−</button>' +
       '<div class="num"><input id="' + id + '" data-key="' + key + '" data-stepby="' + step + '" type="text" inputmode="decimal" autocomplete="off" /><span>%</span></div>' +
       '<button type="button" class="step" data-step="' + key + '" data-dir="1" aria-label="' + tr("Öka", "Increase") + " " + label.toLowerCase() + '">+</button></div>' +
-      (hintId ? '<p class="hint" id="' + hintId + '"></p>' : "") + "</div>";
+      (hintId ? hintBox(hintId) : "") + "</div>";
   }
   function slider(id, label, key, min, max, step, hintId, hintStatic) {
     return '<div class="field"><div class="sliderhead"><label class="lab" for="' + id + '">' + label + '</label><output id="' + id + '-out" for="' + id + '"></output></div>' +
       '<input id="' + id + '" data-key="' + key + '" type="range" min="' + min + '" max="' + max + '" step="' + step + '" />' +
-      (hintId ? '<p class="hint" id="' + hintId + '">' + (hintStatic || "") + "</p>" : hintStatic ? '<p class="hint">' + hintStatic + "</p>" : "") + "</div>";
+      (hintId ? hintBox(hintId, hintStatic) : hintStatic ? fold(id + "-static", '<p class="hint">' + hintStatic + "</p>") : "") + "</div>";
   }
   function seg(name, items, cls) {
     return '<div class="seg ' + (cls || "") + '" role="group">' + items.map(function (it) {
@@ -643,10 +670,10 @@ body {
       '<form class="card inputs" onsubmit="return false" aria-label="' + tr("Indata för skattejämförelsen", "Inputs for the tax comparison") + '">' +
         '<div class="field"><div class="lab">' + tr("Sparformer", "Saving forms") + '</div><div class="chips">' +
           ALL_OPTS().map(function (x) { return '<button type="button" class="chip" data-tform="' + x.key + '" title="' + esc(x.long) + '"><i style="background:' + x.color + '"></i>' + esc(x.name) + "</button>"; }).join("") +
-          '</div><p class="hint">' + tr("Välj en eller flera. Depå, VP-konto och notariatdepå beskattas likadant.", "Choose one or more. Custody, securities (VP-konto) and notarial accounts are taxed the same way.") + "</p></div>" +
+          "</div>" + hintBox("t-forms-hint", tr("Välj en eller flera. Depå, VP-konto och notariatdepå beskattas likadant.", "Choose one or more. Custody, securities (VP-konto) and notarial accounts are taxed the same way.")) + "</div>" +
         '<div class="field"><div class="lab">' + tr("År", "Years") + '</div><div class="chips">' +
           Object.keys(RULES).map(function (y) { return '<button type="button" class="chip" data-ycyear="' + y + '">' + y + "</button>"; }).join("") +
-          '</div><p class="hint">' + tr("Varje år med sin statslåneränta och skattefria nivå.", "Each year with its own government borrowing rate and tax-free level.") + "</p></div>" +
+          "</div>" + hintBox("t-years-hint", tr("Varje år med sin statslåneränta och skattefria nivå.", "Each year with its own government borrowing rate and tax-free level.")) + "</div>" +
         amountField("t-start", tr("Ditt kapital", "Your capital"), "start", 10000, "", null) +
         '<div id="t-depa">' +
           slider("t-div", tr("Direktavkastning, depå (utdelning)", "Dividend yield, custody account"), "div", 0, 8, 0.1, null,
@@ -654,15 +681,15 @@ body {
           slider("t-fundShare", tr("Andel fonder i depån", "Share of funds in the account"), "fundShare", 0, 100, 5, null,
             tr("Fonddelen: 0,4 % schablonintäkt × 30 %.", "Fund part: 0.4% standard income × 30%.")) +
         "</div>" +
-        '<p class="hint">' + tr("Kapitalet, utdelningen och fondandelen är desamma som i sparkalkylen. Skattefri nivå och annat sparande ändrar du under Fler inställningar i sparkalkylen.",
-          "The capital, dividend and fund share are the same as in the savings calculator. Change the tax-free level and other savings under More settings in the savings calculator.") + "</p>" +
+        hintBox("t-shared-hint", tr("Kapitalet, utdelningen och fondandelen är desamma som i sparkalkylen. Skattefri nivå och annat sparande ändrar du under Fler inställningar i sparkalkylen.",
+          "The capital, dividend and fund share are the same as in the savings calculator. Change the tax-free level and other savings under More settings in the savings calculator.")) +
       "</form>" +
       '<div class="col"><section class="card yc" id="yc"><h2 id="yc-title"></h2>' +
-        '<p class="sub" id="yc-sub"></p>' +
+        fold("yc-sub", '<p class="sub" id="yc-sub"></p>') +
         '<ul class="legend" id="yc-legend"></ul>' +
         '<div class="plot" id="yc-plot"><svg id="yc-svg" viewBox="0 0 800 300" role="img" aria-label="' + tr("Stapeldiagram, se tabellen nedan", "Bar chart, see the table below") + '"></svg></div>' +
         '<div class="scroll"><table><thead><tr id="yc-thead"></tr></thead><tbody id="yc-tbody"></tbody></table></div>' +
-        '<p class="mine" id="yc-mine"></p></section></div>';
+        fold("yc-mine", '<p class="mine" id="yc-mine"></p>', tr("Med dina val", "With your inputs")) + "</section></div>";
   }
 
   function buildTabs() {
@@ -670,7 +697,7 @@ body {
     $("formtabs").innerHTML = '<span class="lab">' + tr("Jämför", "Compare") + "</span>" + ALL_OPTS().map(function (x) {
       return '<button type="button" class="formtab" data-form="' + x.key + '" aria-pressed="' + (state.forms[x.key] ? "true" : "false") + '" title="' + esc(x.long) + '">' +
         '<i style="background:' + x.color + '"></i>' + esc(x.name) + "</button>";
-    }).join("") + '<p class="hint">' + tr("Välj en eller flera sparformer. Diagram, tabeller och resultat visar bara de valda.", "Choose one or more saving forms. Charts, tables and results show only the ones chosen.") + "</p>";
+    }).join("") + hintBox("forms-hint", tr("Välj en eller flera sparformer. Diagram, tabeller och resultat visar bara de valda.", "Choose one or more saving forms. Charts, tables and results show only the ones chosen."));
     Array.prototype.forEach.call($("formtabs").querySelectorAll(".formtab"), function (b) {
       b.addEventListener("click", function () {
         var k = b.dataset.form, on = Object.keys(state.forms).filter(function (f) { return state.forms[f]; });
@@ -695,7 +722,7 @@ body {
     $("app").innerHTML =
       '<form class="card inputs" onsubmit="return false" aria-label="' + tr("Indata", "Inputs") + '">' +
         '<div class="field"><div class="lab">' + tr("Skatteår att börja spara", "Tax year to start saving") + "</div>" +
-          seg("taxYear", Object.keys(RULES).map(function (y) { return [Number(y), y]; }), "full") + '<p class="hint" id="year-hint"></p></div>' +
+          seg("taxYear", Object.keys(RULES).map(function (y) { return [Number(y), y]; }), "full") + hintBox("year-hint") + "</div>" +
         amountField("start", tr("Engångsbelopp", "Lump sum"), "start", 10000, "", "start-hint") +
         amountField("regular", tr("Regelbundet sparande", "Regular saving"), "regular", 100,
           seg("freq", [["month", tr("Per månad", "Monthly")], ["year", tr("Per år", "Yearly")]], "small"), "regular-hint") +
@@ -704,7 +731,7 @@ body {
         '<div class="field"><div class="lab">' + tr("Sparhorisont", "Time horizon") + '</div><div class="chips">' +
           HORIZONS.map(function (h) { return '<button type="button" class="chip" data-years="' + h + '">' + h + "</button>"; }).join("") +
           '<div class="num"><input id="years" class="yearsin" type="text" inputmode="numeric" autocomplete="off" aria-label="' + tr("Eget antal år", "Own number of years") + '" /><span>' + tr("år", "yrs") + "</span></div></div>" +
-          '<p class="hint" id="years-hint"></p></div>' +
+          hintBox("years-hint") + "</div>" +
         slider("ret", tr("Förväntad avkastning", "Expected return"), "ret", 0, 12, 0.1, null,
           tr("Total avkastning före avgifter och skatt, samma för alla sparformer. Förval 6,5 % enligt Pensionsmyndighetens prognosstandard.", "Total return before fees and tax, the same for every saving form. Default 6.5% as in the Swedish Pensions Agency's forecast standard.")) +
         slider("fee", tr("Årlig avgift", "Annual fee"), "fee", 0, 2.5, 0.05, null,
@@ -739,7 +766,7 @@ body {
           '<div class="plot" id="plot"><svg id="svg" viewBox="0 0 800 340" role="img" aria-label="' + tr("Diagram, se tabellen nedan", "Chart, see the table below") + '"></svg><div class="tooltip" id="tip"></div></div>' +
           '<p class="caption" id="caption"></p></section>' +
         '<section class="card horizon"><h2>' + tr("Bäst vid olika sparhorisonter", "Best choice for different horizons") + "</h2>" +
-          '<p class="sub" id="h-sub"></p>' +
+          fold("h-sub", '<p class="sub" id="h-sub"></p>') +
           '<div class="scroll"><table><thead><tr id="h-thead"></tr></thead><tbody id="h-tbody"></tbody></table></div></section>' +
         '<details class="card table" id="table-card"' + (tableOpen ? " open" : "") + '><summary><h2 id="table-title"></h2></summary>' +
           '<div class="toolbar"><div class="sel"><label for="view" class="lab" style="display:block;font-size:.875rem;font-weight:500;margin-bottom:6px">' + tr("Visa", "Show") + '</label><select id="view">' +
@@ -910,23 +937,32 @@ body {
     var hs = HORIZONS.slice();
     if (hs.indexOf(n) < 0) { hs.push(n); hs.sort(function (a, b) { return a - b; }); }
     $("h-sub").textContent = goalMode
-      ? tr("Sparande (" + perTxt() + ") som krävs för att nå " + formatSek(s.goal) + " efter skatt. Markerat = lägst. Klicka på en rad för att välja den horisonten.",
-           "Saving (" + perTxt() + ") needed to reach " + formatSek(s.goal) + " after tax. Highlighted = lowest. Click a row to choose that horizon.")
-      : tr("Värde efter skatt om du säljer allt vid horisontens slut. Markerat = bäst. Klicka på en rad för att välja den horisonten.",
-           "Value after tax if you sell everything at the end of the horizon. Highlighted = best. Click a row to choose that horizon.");
+      ? tr("Sparande (" + perTxt() + ") som krävs för att nå " + formatSek(s.goal) + " efter skatt. Markerat = lägst" + (o.length > 1 ? ", sista kolumnen = hur mycket mindre den bästa kräver än den näst bästa" : "") + ". Klicka på en rad för att välja den horisonten.",
+           "Saving (" + perTxt() + ") needed to reach " + formatSek(s.goal) + " after tax. Highlighted = lowest" + (o.length > 1 ? ", last column = how much less the best needs than the runner-up" : "") + ". Click a row to choose that horizon.")
+      : tr("Värde efter skatt om du säljer allt vid horisontens slut. Markerat = bäst" + (o.length > 1 ? ", sista kolumnen = hur mycket mer den bästa ger än den näst bästa" : "") + ". Klicka på en rad för att välja den horisonten.",
+           "Value after tax if you sell everything at the end of the horizon. Highlighted = best" + (o.length > 1 ? ", last column = how much more the best gives than the runner-up" : "") + ". Click a row to choose that horizon.");
+    // last column (two or more forms): how far ahead the best form is of the runner-up, as "Löneväxling mot bästa" in the salary exchange tab
+    var gapCol = o.length > 1;
+    var gapCell = function (vals, low) {
+      var v = vals.slice().sort(function (a, b) { return low ? a - b : b - a; });
+      return "<td>" + esc(formatSignedSek(low ? v[1] - v[0] : v[0] - v[1])) + "</td>";
+    };
     $("h-thead").innerHTML = "<th scope=\"col\">" + tr("Horisont", "Horizon") + "</th>" + (goalMode ? "" : "<th scope=\"col\">" + tr("Insatt", "Invested") + "</th>") +
-      o.map(function (x) { return '<th scope="col">' + esc(x.name) + "</th>"; }).join("");
+      o.map(function (x) { return '<th scope="col">' + esc(x.name) + "</th>"; }).join("") +
+      (gapCol ? '<th scope="col">' + (goalMode ? tr("Bäst sparar mindre", "Best saves less") : tr("Bäst mot näst bäst", "Best vs runner-up")) + "</th>" : "");
     if (goalMode) $("h-tbody").innerHTML = hs.map(function (h) {
       var need = {};
       o.forEach(function (x) { need[x.key] = h === n ? req[x.key] : requiredSaving(x.key, h, s.goal); });
       var bk = pickBest(function (k) { return need[k]; }, true);
       return '<tr data-years="' + h + '"' + (h === n ? ' class="cur"' : "") + "><td>" + esc(yearsTxt(h)) + " (" + (s.taxYear + h - 1) + ")</td>" +
-        o.map(function (x) { return '<td class="' + (bk.indexOf(x.key) >= 0 ? "best" : "") + '">' + num.format(Math.round(need[x.key])) + "</td>"; }).join("") + "</tr>";
+        o.map(function (x) { return '<td class="' + (bk.indexOf(x.key) >= 0 ? "best" : "") + '">' + num.format(Math.round(need[x.key])) + "</td>"; }).join("") +
+        (gapCol ? gapCell(o.map(function (x) { return need[x.key]; }), true) : "") + "</tr>";
     }).join("");
     else $("h-tbody").innerHTML = hs.map(function (h) {
       var bk = bestKeys(h - 1);
       return '<tr data-years="' + h + '"' + (h === n ? ' class="cur"' : "") + "><td>" + esc(yearsTxt(h)) + " (" + (s.taxYear + h - 1) + ")</td><td>" + num.format(Math.round(sims.isk[h - 1].cumDep)) + "</td>" +
-        o.map(function (x) { return '<td class="' + (bk.indexOf(x.key) >= 0 ? "best" : "") + '">' + num.format(Math.round(sims[x.key][h - 1].net)) + "</td>"; }).join("") + "</tr>";
+        o.map(function (x) { return '<td class="' + (bk.indexOf(x.key) >= 0 ? "best" : "") + '">' + num.format(Math.round(sims[x.key][h - 1].net)) + "</td>"; }).join("") +
+        (gapCol ? gapCell(o.map(function (x) { return sims[x.key][h - 1].net; }), false) : "") + "</tr>";
     }).join("");
     Array.prototype.forEach.call($("h-tbody").querySelectorAll("tr"), function (tr_) {
       tr_.onclick = function () { state.years = Number(tr_.dataset.years); syncInputs(); render(); };
@@ -1270,6 +1306,7 @@ body {
       "<h3>Fund account</h3><p>The gain is taxed at 30% only when you sell. Each year a standard income of 0.4% of the fund holding's value on 1 January is also taxed at 30%, i.e. 0.12% of the value.</p>" +
       "<h3>Custody or securities account (depå, VP-konto, notariatdepå)</h3><p>Shares held directly (a custody account, a securities account and a notariatdepå are taxed the same way). Dividends are taxed at 30% in the same year (the rest is reinvested here) and the gain at 30% when you sell. If the account holds funds, the fund standard income applies to that part, as on the fund account – enter the share of funds under More settings (e.g. 50% for half shares, half funds).</p>" +
       "<h3>Assumptions</h3><ul><li>The same return before fees and tax in every saving form, in current prices.</li><li>The year's tax is taken from the account at year end. In reality the ISK tax and the fund-account tax are paid through the tax return the following year.</li><li>The first year uses the fixed government borrowing rate, later years your assumed average. The tax-free level and tax rates are held unchanged.</li><li>Savings goal: the regular saving (per month or per year) that gives the goal after tax at the end of the horizon, calculated for each saving form on its own. The best is the one that needs the lowest saving.</li><li>Value after tax = what you get if you sell everything that year. Losses are not offset, and foreign withholding tax, brokerage and currency exchange are not included.</li></ul>");
+    foldNote($("note"));
   }
 
   // >>> LV-TAB (generated by tools/sync_lv_tab.py from "Salary Exchange vs ISK and KF.html" — do not edit by hand)
