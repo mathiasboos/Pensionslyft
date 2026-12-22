@@ -271,6 +271,8 @@ h2 + details.fold { margin: -6px 0 12px; }
   .mx td:first-child { grid-column: 1 / -1; padding-top: 10px; }
   .mx td:not(:first-child) { border-top: 0; }
 }
+#lvpage .num.warn input { border-color: #c8102e; background: #fdecee; box-shadow: 0 0 0 1px #c8102e; }
+#lvpage .hint.rec .recwarn { display: block; color: #c8102e; font-weight: 600; margin-bottom: 4px; }
 </style>
 <!-- pensionslyft:begin -->
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -1864,7 +1866,19 @@ body {
         "Premien och sparandet sätts in i början av månaden. En insättning i " + mName + " räknas till " + pct(iskW, 0) + " i ISK:s kapitalunderlag det året och till " + pct(kfW, 0) + " i kapitalförsäkringens.",
         "The premium and the saving are paid in at the start of the month. A deposit in " + mName + " counts at " + pct(iskW, 0) + " in the ISK capital base that year and at " + pct(kfW, 0) + " in the endowment insurance's.");
       var rec = lvRecommended(c);
-      $("rec").innerHTML = rec > 0
+      // warning: the salary after the exchange is below the brytpunkt for state tax or the public pension ceiling → the amount
+      // field turns red and a red line names the limit(s)
+      var lowBp = c.X > 0 && c.after < c.bp - 0.5, lowTak = c.X > 0 && c.after < c.tak - 0.5;
+      $("amount").parentNode.classList.toggle("warn", lowBp || lowTak);
+      var limTxt = lowBp && lowTak ? tr("brytpunkten för statlig skatt (" + mBp + ") och taket för allmän pension (" + mTak + ")", "the brytpunkt for state tax (" + mBp + ") and the public pension ceiling (" + mTak + ")")
+        : lowBp ? tr("brytpunkten för statlig skatt (" + mBp + ")", "the brytpunkt for state tax (" + mBp + ")")
+        : tr("taket för allmän pension (" + mTak + ")", "the public pension ceiling (" + mTak + ")");
+      var warnHtml = lowBp || lowTak ? '<span class="recwarn">' + esc(tr(
+          "Varning: lönen efter löneväxlingen, " + formatSek(c.after) + " i månaden, är under " + limTxt + "." +
+            (lowBp ? " Den del som växlas under brytpunkten sparar bara kommunalskatt." : "") + (lowTak ? " Din allmänna pension blir lägre." : ""),
+          "Warning: the salary after the exchange, " + formatSek(c.after) + " a month, is below " + limTxt + "." +
+            (lowBp ? " The part exchanged below the brytpunkt only saves municipal tax." : "") + (lowTak ? " Your public pension will be lower." : ""))) + "</span> " : "";
+      $("rec").innerHTML = warnHtml + (rec > 0
         ? esc(tr("Rekommenderat högst " + formatSek(rec) + " i månaden: då ligger hela beloppet över brytpunkten (" + mBp + ") och sparar även statlig skatt, och lönen stannar över taket för allmän pension (" + mTak + ").",
             "Recommended at most " + formatSek(rec) + " a month: then all of it is above the brytpunkt (" + mBp + ") and also saves state tax, and the salary stays above the public pension ceiling (" + mTak + ").")) +
           (Math.abs(rec - c.X) >= 1 ? ' <button type="button" class="linkbtn" id="lv-rec-use">' + tr("Använd " + formatSek(rec), "Use " + formatSek(rec)) + "</button>" : "")
@@ -1872,7 +1886,7 @@ body {
           ? tr("Din lön är inte över taket för allmän pension (" + mTak + "). Löneväxling sänker då din allmänna pension, och du sparar bara kommunalskatt – det brukar inte rekommenderas.",
                "Your salary is not above the public pension ceiling (" + mTak + "). Salary exchange then lowers your public pension, and you only save municipal tax – it is usually not recommended.")
           : tr("Ingen del av lönen ligger över brytpunkten (" + mBp + "), så du sparar bara kommunalskatt när du växlar.",
-               "No part of the salary is above the brytpunkt (" + mBp + "), so you only save municipal tax when you exchange."));
+               "No part of the salary is above the brytpunkt (" + mBp + "), so you only save municipal tax when you exchange.")));
       if ($("rec-use")) $("rec-use").onclick = function () { state.lvAmount = rec; syncInputs(); render(); };
       $("age-hint").textContent = tr(
         "Har du fyllt " + oa + " vid årets ingång får du förhöjt grundavdrag och en högre brytpunkt: " + formatSek(Math.round(r.bpOld / 12)) + " i månaden " + s.taxYear + ", annars " + formatSek(Math.round(r.bp / 12)) + ".",
