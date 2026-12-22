@@ -51,9 +51,9 @@
     },
     "sparformer": {
       "file": "Savings Account Comparison.html",
-      "commit": "61b57d2a6fc1cce978ecda35a5bb6f92df69ef19",
-      "committedAt": "2026-12-22T14:07:53Z",
-      "subject": "Savings and salary exchange: slider + box settings, one SLR field (#83)"
+      "commit": "c76a9476a63a094c2a6e0d7f3a6bb62cfd9d2766",
+      "committedAt": "2026-12-22T14:23:03Z",
+      "subject": "Rename the KF and pension insurance extra fee to 'Försäkringsavgift rörlig per år' (#84)"
     },
     "inkomstpension": {
       "file": "Income Pension Timing.html",
