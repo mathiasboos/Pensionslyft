@@ -51,9 +51,9 @@
     },
     "sparformer": {
       "file": "Savings Account Comparison.html",
-      "commit": "cec83debc7658071fc851c1c26303698f0c405eb",
-      "committedAt": "2026-12-22T07:50:49Z",
-      "subject": "Löneväxling tab generated from the standalone page; default exchange 1 000 kr (#74)"
+      "commit": "c376b4647973ff61d93d4c9927c67a4cf686b582",
+      "committedAt": "2026-12-22T08:12:08Z",
+      "subject": "Löneväxling: folded row explanations, More settings per chosen form, depå fixed fee (#75)"
     },
     "inkomstpension": {
       "file": "Income Pension Timing.html",

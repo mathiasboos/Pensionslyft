@@ -164,6 +164,10 @@ footer .wrap { padding-top: 20px; padding-bottom: 24px; font-size: 0.8125rem; co
 .lvwhy thead th, .lvwhy td { text-align: right; white-space: nowrap; }
 .lvwhy thead th:first-child, .lvwhy td:first-child { text-align: left; white-space: normal; }
 .lvwhy td .n { display: block; font-weight: 400; color: var(--muted-fg); font-size: 0.6875rem; margin-top: 2px; }
+.lvwhy .rowfold > summary { cursor: pointer; list-style: none; }
+.lvwhy .rowfold > summary::-webkit-details-marker { display: none; }
+.lvwhy .rowfold > summary::after { content: "\25B8"; display: inline-block; margin-left: 6px; color: var(--muted-fg); font-weight: 400; font-size: 0.75em; transition: transform .15s; }
+.lvwhy .rowfold[open] > summary::after { transform: rotate(90deg); }
 .lvwhy tr.sum td { font-weight: 700; border-top: 2px solid var(--border); }
 @media (max-width: 519px) {   /* the label on its own line above the amounts */
   .lvwhy tr { display: grid; grid-template-columns: repeat(var(--nf, 2), minmax(0, 1fr)); }
@@ -1259,7 +1263,7 @@ body {
 
     // One saving form, month by month (copied from "Savings Account Comparison.html", cut to monthly saving): `monthly` saved at the
     // start of each month plus the net bonus `lvBonusNet` once a year at the start of month `lvBonusMonth` (0 = January), fees monthly
-    // (KF also the fixed fee `kfFixed` ÷ 12), yearly taxes at year end.
+    // (KF also the fixed fee `kfFixed` ÷ 12, depå `depaFixed` ÷ 12), yearly taxes at year end.
     // ISK base = (values on 1 Jan, 1 Apr, 1 Jul, 1 Oct + deposits during the year) / 4; KF base = value on 1 Jan + premiums in the
     // first half-year + half of those in the second. Other ISK/KF savings (`other`) use the tax-free level first.
     // Fondkonto: 0,4 % schablonintäkt on the value on 1 January × 30 %, 30 % on the gain at sale. Depå: shares with dividend yield
@@ -1276,7 +1280,7 @@ body {
       var cumDep = 0, cumTax = 0, cumFee = 0, cumGrowth = 0, rows = [];
       for (var y = 1; y <= years; y++) {
         var slr = y === 1 ? p.slrFirst : p.slrMean, fri = friFor(p, p.taxYear + y - 1), sch = schablonRate(slr);
-        var opening = total("V"), pay = paying(p, y), fixM = kind === "kf" ? fixedAt(p, p.kfFixed, y) / 12 : 0;
+        var opening = total("V"), pay = paying(p, y), fixM = kind === "kf" ? fixedAt(p, p.kfFixed, y) / 12 : kind === "depa" ? fixedAt(p, p.depaFixed, y) / 12 : 0;
         B.forEach(function (b) { b.open = b.V; });
         var dep = 0, depH1 = 0, depH2 = 0, growth = 0, fees = 0, qSum = 0;
         for (var m = 0; m < 12; m++) {
@@ -1289,7 +1293,11 @@ body {
             var g = b.V * (b.pm - 1); b.V += g; growth += g;
             var f = b.V * feeM; b.V -= f; fees += f;
           });
-          if (fixM > 0) { var fx = Math.min(fixM, B[0].V); B[0].V -= fx; fees += fx; }
+          if (fixM > 0) {   // fixed fee: KF from its one bucket, depå from both parts in proportion to their value (not deductible: the cost basis goes down too)
+            var tv = total("V"), fx = Math.min(fixM, tv);
+            if (fx > 0) B.forEach(function (b) { var sh = fx * b.V / tv; b.V -= sh; if (kind === "depa") b.basis = Math.max(0, b.basis - sh); });
+            fees += fx;
+          }
         }
         var tax = 0, base = 0, rate = 0, div = 0, fundBase = 0;
         if (kind === "isk" || kind === "kf") {
@@ -1362,7 +1370,7 @@ body {
     // ─── State ────────────────────────────────────────────────────────────────
     var state = {
       taxYear: 2027, years: 20, ret: 6.5, fee: 0.3, slrMean: 2.5, lvSlrFirst: SLR_LV_DEFAULT,
-      useFri: true, fri: FRI_NOW, other: 0, extra_isk: 0, extra_kf: 0, kfFixed: 0, div: 3, fundShare: 0,
+      useFri: true, fri: FRI_NOW, other: 0, extra_isk: 0, extra_kf: 0, kfFixed: 0, depaFixed: 0, div: 3, fundShare: 0,
       forms: { isk: true, kf: false, fond: false, depa: false },   // compared saving forms (ISK from the start, at least one)
       feeIndex: false, feeIndexRate: 2,   // fixed fees follow the prisbasbelopp: + x % a year
       payYears: 0,                        // pay in only the first N years (0 = the whole horizon)
@@ -1428,7 +1436,7 @@ body {
         var parts = name.split(":"), kind = parts[1];
         if (parts[0] === "lvn" || parts[0] === "lvnnf") { q.lvPremium = net; q.lvBonusPrem = netB; }      // fed with the net money, no top-up
         if (parts[0] === "lvg" || parts[0] === "lvgnf") { q.lvPremium = X; q.lvBonusPrem = B; }            // fed with the gross, no top-up
-        if (parts[0] === "lvnnf" || parts[0] === "lvnf" || parts[0] === "lvgnf" || parts[0] === "nf" || parts[0] === "nfnofri") { q.fee = 0; q.extra_lv = 0; q.lvFixed = 0; q.extra_kf = 0; q.kfFixed = 0; }
+        if (parts[0] === "lvnnf" || parts[0] === "lvnf" || parts[0] === "lvgnf" || parts[0] === "nf" || parts[0] === "nfnofri") { q.fee = 0; q.extra_lv = 0; q.lvFixed = 0; q.extra_kf = 0; q.kfFixed = 0; q.depaFixed = 0; }
         if (parts[0] === "nfnofri") q.useFri = false;
         if (parts[0] === "lvnnffri") { q.lvPremium = net; q.lvBonusPrem = netB; q.fee = 0; q.extra_lv = 0; q.lvFixed = 0; q.lvFriLike = true; }
         return (cache[name] = kind ? simulate(q, kind, years) : simulateLv(q, years));
@@ -1589,16 +1597,16 @@ body {
           slider("ret", tr("Förväntad avkastning", "Expected return"), "ret", 0, 12, 0.1, null,
             tr("Före avgift och skatt, samma i pensionsförsäkringen och i alla sparformer. Förval 6,5 % enligt Pensionsmyndighetens prognosstandard.", "Before fees and tax, the same in the pension insurance and in every saving form. Default 6.5% as in the Swedish Pensions Agency's forecast standard.")) +
           slider("fee", tr("Årlig avgift", "Annual fee"), "fee", 0, 2.5, 0.05, null,
-            tr("Fondavgift, samma för alla. Extra och fasta avgifter för pensionsförsäkringen och kapitalförsäkringen under Fler inställningar.", "Fund fee, the same for all. Extra and fixed fees for the pension insurance and endowment insurance under More settings.")) +
+            tr("Fondavgift, samma för alla. Extra och fasta avgifter under Fler inställningar.", "Fund fee, the same for all. Extra and fixed fees under More settings.")) +
           '<details class="more" id="lv-more"' + (moreOpen ? " open" : "") + "><summary>" + tr("Fler inställningar", "More settings") + '</summary><div class="inner">' +
             '<p class="groupttl">' + tr("Löneväxling / Pensionsförsäkring", "Salary exchange / Pension insurance") + "</p>" +
             slider("extra_lv", tr("Extra årlig avgift, pensionsförsäkring", "Extra annual fee, pension insurance"), "extra_lv", 0, 1.5, 0.05, null,
               tr("Försäkringsavgift utöver fondavgiften, t.ex. kapital- eller premieavgift omräknad till procent per år.", "Insurance fee on top of the fund fee, e.g. a capital or premium fee expressed as a percentage per year.")) +
             amountField("lvFixed", tr("Fast avgift per år, pensionsförsäkring", "Fixed fee per year, pension insurance"), "lvFixed", 10, "lvFixed-hint") +
             slider("slrAvg", tr("Statslåneränta första året (snitt året före)", "Government borrowing rate, first year (average of the year before)"), "lvSlrAvg", 0, 6, 0.01, "slrAvg-hint") +
-            '<p class="groupttl">' + tr("ISK och kapitalförsäkring", "ISK and endowment insurance") + "</p>" +
+            '<p class="groupttl" id="lv-ik-ttl">' + tr("ISK och kapitalförsäkring", "ISK and endowment insurance") + "</p>" +
             slider("slrFirst", tr("Statslåneränta första året (30 november året före)", "Government borrowing rate, first year (30 November of the year before)"), "lvSlrFirst", 0, 6, 0.01, "slrFirst-hint") +
-            '<label class="check"><input type="checkbox" id="lv-useFri" data-key="useFri" />' + tr("Räkna med skattefri grundnivå", "Apply the tax-free basic level") + "</label>" +
+            '<label class="check" id="lv-useFri-field"><input type="checkbox" id="lv-useFri" data-key="useFri" />' + tr("Räkna med skattefri grundnivå", "Apply the tax-free basic level") + "</label>" +
             amountField("fri", tr("Skattefri grundnivå", "Tax-free basic level"), "fri", 10000, "fri-hint") +
             amountField("other", tr("Annat sparande på ISK/KF", "Other savings on ISK/KF"), "other", 10000, "other-hint") +
             slider("extra_kf", tr("Extra årlig avgift, kapitalförsäkring", "Extra annual fee, endowment insurance"), "extra_kf", 0, 1.5, 0.05, null,
@@ -1609,6 +1617,7 @@ body {
               tr("Del av avkastningen som betalas ut som utdelning och beskattas med 30 % varje år.", "The part of the return paid as dividends and taxed at 30% every year.")) +
             slider("fundShare", tr("Andel fonder i depån", "Share of funds in the custody account"), "fundShare", 0, 100, 5, null,
               tr("Fonderna beskattas som på ett fondkonto (0,4 % av värdet × 30 %).", "The funds are taxed as on a fund account (0.4% of the value × 30%).")) +
+            amountField("depaFixed", tr("Fast avgift per år, depå", "Fixed fee per year, custody account"), "depaFixed", 10, "depaFixed-hint") +
             '<p class="groupttl">' + tr("Alla", "All") + "</p>" +
             slider("slrMean", tr("Statslåneränta (SLR), snitt kommande år", "Government borrowing rate (SLR), average for later years"), "slrMean", 0, 6, 0.05, "slrMean-hint") +
             '<label class="check"><input type="checkbox" id="lv-feeIndex" data-key="feeIndex" />' + tr("Räkna upp de fasta avgifterna med prisbasbeloppet", "Raise the fixed fees with the price base amount") + "</label>" +
@@ -1782,12 +1791,26 @@ body {
       })();
       $("feeIndexRate-field").hidden = !s.feeIndex;
       var lastFix = function (base) { return formatSek(Math.round(fixedAt(s, base, n))); };
+      var fixList = [[s.lvFixed, "pensionsförsäkringen", "the pension insurance"], [s.kfFixed, "kapitalförsäkringen", "the endowment insurance"], [s.depaFixed, "depån", "the custody account"]]
+        .filter(function (x) { return x[0] > 0; });
       $("feeIndexRate-hint").textContent = tr("Prisbasbeloppet har ökat med i snitt cirka 2 % per år. De fasta avgifterna räknas upp varje år från " + s.taxYear +
-          ((s.lvFixed > 0 || s.kfFixed > 0) ? ", sista året (" + (s.taxYear + n - 1) + ") " + (s.lvFixed > 0 ? lastFix(s.lvFixed) + " för pensionsförsäkringen" : "") + (s.lvFixed > 0 && s.kfFixed > 0 ? " och " : "") + (s.kfFixed > 0 ? lastFix(s.kfFixed) + " för kapitalförsäkringen" : "") : "") + ".",
+          (fixList.length ? ", sista året (" + (s.taxYear + n - 1) + ") " + fixList.map(function (x) { return lastFix(x[0]) + " för " + x[1]; }).join(", ").replace(/, ([^,]*)$/, " och $1") : "") + ".",
         "The price base amount has risen by about 2% a year on average. The fixed fees are raised every year from " + s.taxYear +
-          ((s.lvFixed > 0 || s.kfFixed > 0) ? ", in the last year (" + (s.taxYear + n - 1) + ") " + (s.lvFixed > 0 ? lastFix(s.lvFixed) + " for the pension insurance" : "") + (s.lvFixed > 0 && s.kfFixed > 0 ? " and " : "") + (s.kfFixed > 0 ? lastFix(s.kfFixed) + " for the endowment insurance" : "") : "") + ".");
-      var dOn = !!s.forms.depa;
-      $("depa-ttl").hidden = !dOn; $("div-field").hidden = !dOn; $("fundShare-field").hidden = !dOn;
+          (fixList.length ? ", in the last year (" + (s.taxYear + n - 1) + ") " + fixList.map(function (x) { return lastFix(x[0]) + " for " + x[2]; }).join(", ").replace(/, ([^,]*)$/, " and $1") : "") + ".");
+      // More settings shows only the groups of the chosen saving forms
+      var dOn = !!s.forms.depa, iOn = !!s.forms.isk, kOn = !!s.forms.kf, ikOn = iOn || kOn;
+      $("depa-ttl").hidden = !dOn; $("div-field").hidden = !dOn; $("fundShare-field").hidden = !dOn; $("depaFixed-field").hidden = !dOn;
+      $("ik-ttl").hidden = !ikOn;
+      $("ik-ttl").textContent = iOn && kOn ? tr("ISK och kapitalförsäkring", "ISK and endowment insurance") : iOn ? "ISK" : tr("Kapitalförsäkring", "Endowment insurance");
+      ["slrFirst", "useFri", "fri", "other"].forEach(function (id) { $(id + "-field").hidden = !ikOn; });
+      $("extra_kf-field").hidden = !kOn; $("kfFixed-field").hidden = !kOn;
+      (function () {
+        var fx = Math.max(0, s.depaFixed || 0), yN = c.netY;
+        $("depaFixed-hint").textContent = tr("Avgift i kronor per år för depån (förvaringsavgift), utöver den procentuella avgiften. Dras månadsvis från värdet och är inte avdragsgill vid försäljning." +
+            (fx > 0 && yN > 0 ? " " + formatSek(fx) + " är " + pc(fx / yN * 100) + " av ett års sparande (" + formatSek(yN) + ")." : ""),
+          "A fee in kronor per year for the custody account, on top of the percentage fee. Taken monthly from the value and not deductible on sale." +
+            (fx > 0 && yN > 0 ? " " + formatSek(fx) + " is " + pc(fx / yN * 100) + " of a year's saving (" + formatSek(yN) + ")." : ""));
+      })();
       $("payYears-hint").textContent = s.payYears > 0 && s.payYears < n
         ? tr("Du betalar in " + period.split("–")[0] + "–" + (s.taxYear + s.payYears - 1) + " (" + yearsTxt(s.payYears) + "). Därefter växer kapitalet utan nya insättningar till " + (s.taxYear + n - 1) + ", med avgifter och avkastningsskatt. Gäller både löneväxlingen och sparformerna.",
              "You pay in " + period.split("–")[0] + "–" + (s.taxYear + s.payYears - 1) + " (" + yearsTxt(s.payYears) + "). After that the capital grows with no new deposits until " + (s.taxYear + n - 1) + ", with fees and yield tax. Applies to both salary exchange and the saving forms.")
@@ -1880,7 +1903,8 @@ body {
         var P = F.map(function (f) { return lvParts(c, v0, f.key, i); }), t0 = P[F.map(function (f) { return f.key; }).indexOf(fb.key)];
         var hasFri = F.some(function (f) { return f.key === "isk" || f.key === "kf"; }) && s.useFri;
         var line = function (lab, note, key, sum) {
-          return "<tr" + (sum ? ' class="sum"' : "") + "><td>" + esc(lab) + (note ? '<span class="n">' + esc(note) + "</span>" : "") + "</td>" +
+          var k = "why-n-" + key;   // the explanation folds away behind an arrow, closed by default
+          return "<tr" + (sum ? ' class="sum"' : "") + "><td>" + (note ? '<details class="rowfold" data-fold="' + k + '"' + (foldOpen[k] ? " open" : "") + "><summary>" + esc(lab) + '</summary><span class="n">' + esc(note) + "</span></details>" : esc(lab)) + "</td>" +
             P.map(function (q) { return "<td>" + esc(formatSignedSek(q[key])) + "</td>"; }).join("") + "</tr>";
         };
         var lvW = tr("löneväxlingen", "salary exchange"), whoW = function (sg) { return sg > 0 ? lvW : fb.the; };
@@ -1915,7 +1939,7 @@ body {
             "After " + yearsTxt(n) + ", " + vTag(v0) + " on payout. Plus = in favour of salary exchange, minus = in favour of the saving form. The rows add up to the difference in capital value after tax. The fees are the real ones on each side. The yield tax rows compare the same net amount in the pension insurance and in the saving form; the income tax when you exchange and the top-up are what the pension insurance gets on top of that, with its return before fees.")) + "</p>") +
           '<div class="scroll"><table style="--nf:' + F.length + '"><thead><tr><th scope="col">' + esc(tr("Löneväxling jämfört mot", "Salary exchange compared with")) + "</th>" +
             F.map(function (f) { return '<th scope="col">' + esc(f.name) + "</th>"; }).join("") + "</tr></thead><tbody>" +
-            line(tr("Avgifter", "Fees"), tr("Fondavgift, extra och fasta avgifter: löneväxlingen betalar dem på hela premien med påslag, sparformen bara på nettobeloppet. Med avkastningen de tar bort", "Fund fee, extra and fixed fees: salary exchange pays them on the whole premium with the top-up, the saving form only on the net amount. With the return they take away"), "fees") +
+            line(tr("Avgifter", "Fees"), tr("Årlig avgift, avgift i procent på kapitalet och fast avgift.", "Annual fee, a percentage fee on the capital and a fixed fee."), "fees") +
             (hasFri ? line(tr("Avkastningsskatt på kapital upp till ", "Yield tax on capital up to ") + formatSek(fr),
               tr("ISK och kapitalförsäkring betalar 0 kr, pensionsförsäkringen 15 % × statslåneräntan" + (s.other > 0 ? " (ditt andra sparande använder nivån först)" : "") + (hasSale ? ". Fondkonto och depå: allt på nästa rad" : ""),
                  "ISK and endowment insurance pay SEK 0, the pension insurance 15% × the borrowing rate" + (s.other > 0 ? " (your other savings use the level first)" : "") + (hasSale ? ". Fund and custody accounts: all on the next row" : "")), "fri") : "") +
@@ -2019,7 +2043,7 @@ body {
       var V = V0;
       for (var k = 1; k <= N; k++) {
         var y = n + k, open = V, qSum = 0;
-        var fixM = kind === "lv" ? fixedAt(p, p.lvFixed, y) / 12 : kind === "kf" ? fixedAt(p, p.kfFixed, y) / 12 : 0;
+        var fixM = kind === "lv" ? fixedAt(p, p.lvFixed, y) / 12 : kind === "kf" ? fixedAt(p, p.kfFixed, y) / 12 : kind === "depa" ? fixedAt(p, p.depaFixed, y) / 12 : 0;
         for (var m = 0; m < 12; m++) {
           if (m % 3 === 0) qSum += V;
           V -= W;
@@ -2256,7 +2280,7 @@ body {
         "<h3>Vad skillnaden består av</h3><p>Skillnaden efter skatt delas i rader som tillsammans blir hela skillnaden. Varje rad är en egen körning av kalkylen. Avgifterna (procentuella, extra och fasta) är de verkliga på båda sidor: löneväxlingen betalar dem på hela premien med påslag, sparformen bara på nettot, så löneväxlingen betalar mer i kronor. Övriga rader räknas utan avgifter: avkastningsskatten på kapital upp till den skattefria nivån (där ISK och kapitalförsäkring betalar 0 kr men pensionsförsäkringen 15 % × statslåneräntan) och på kapital över nivån (för fondkonto och depå all skatt, även utdelnings- och försäljningsskatt), båda räknade på samma nettobelopp, samt inkomstskatten du slipper när du växlar, arbetsgivarens påslag och inkomstskatten vid uttag. Exempel: 1 000 kr i månaden i ett år, 20 % marginalskatt och 5 % påslag ger 12 000 kr brutto, 9 600 kr netto och 12 600 kr i premier: 2 400 kr i inkomstskatt du slipper och 600 kr i påslag.</p>" +
         "<h3>Fasta avgifter och inbetalningstid</h3><p>Pensionsförsäkringen och kapitalförsäkringen kan ha en fast avgift i kronor per år, som dras månadsvis. Med rutan Räkna upp de fasta avgifterna växer de varje år med den ökning av prisbasbeloppet du anger. Under Betala in under kan du betala in bara de första åren; därefter växer kapitalet utan insättningar resten av horisonten, i alla alternativ.</p>" +
         "<h3>Uttag per månad</h3><p>Kapitalet vid horisonten tas ut med samma belopp i början av varje månad under uttagstiden så att det tar slut, medan det fortsätter att ge avkastning och betala avgifter och avkastningsskatt. Pensionen beskattas med skattesatsen vid uttag; ISK och kapitalförsäkring har ingen skatt vid uttag. För fondkonto och depå dras försäljningsskatten på hela värdet vid horisonten, en förenkling som ger något för låga belopp.</p>" +
-        "<h3>Antaganden</h3><ul><li>Samma avkastning före avgift och skatt i alla alternativ och samma fondavgift. Pensionsförsäkringen och kapitalförsäkringen kan få en extra avgift och en fast avgift i kronor per år under Fler inställningar.</li><li>Premien och det privata sparandet sätts in i början av varje månad, en bonus i början av den månad du väljer. Skatterna dras vid årets slut.</li><li>Lön, brytpunkt, avgiftstak och skattesatser hålls oförändrade. Statslåneräntan är " + formatPercent(SLR_LV_DEFAULT, 2) + " alla år, för både pensionsförsäkringen och ISK/KF. Under Fler inställningar kan du ändra den och för första året välja de fastställda räntorna.</li><li>Pensionsförsäkringens värde efter skatt = värdet × (1 − skattesatsen vid uttag). I verkligheten betalas pensionen ut under minst 5 år och fortsätter växa med den lägre avkastningsskatten under tiden, vilket gynnar löneväxlingen något.</li><li>Jobbskatteavdrag och grundavdrag antas inte ändras av löneväxlingen. Det stämmer för löner över ungefär 40 000 kr i månaden för den som är under " + oa + " år.</li><li>Utländsk källskatt, förmånstagare och hur fritt du kan ta ut pengarna ingår inte. ISK och kapitalförsäkring kan tas ut när som helst; pensionsförsäkringen tidigast från 55 år och under minst 5 år.</li></ul>",
+        "<h3>Antaganden</h3><ul><li>Samma avkastning före avgift och skatt i alla alternativ och samma fondavgift. Pensionsförsäkringen och kapitalförsäkringen kan få en extra avgift, och de och depån en fast avgift i kronor per år, under Fler inställningar.</li><li>Premien och det privata sparandet sätts in i början av varje månad, en bonus i början av den månad du väljer. Skatterna dras vid årets slut.</li><li>Lön, brytpunkt, avgiftstak och skattesatser hålls oförändrade. Statslåneräntan är " + formatPercent(SLR_LV_DEFAULT, 2) + " alla år, för både pensionsförsäkringen och ISK/KF. Under Fler inställningar kan du ändra den och för första året välja de fastställda räntorna.</li><li>Pensionsförsäkringens värde efter skatt = värdet × (1 − skattesatsen vid uttag). I verkligheten betalas pensionen ut under minst 5 år och fortsätter växa med den lägre avkastningsskatten under tiden, vilket gynnar löneväxlingen något.</li><li>Jobbskatteavdrag och grundavdrag antas inte ändras av löneväxlingen. Det stämmer för löner över ungefär 40 000 kr i månaden för den som är under " + oa + " år.</li><li>Utländsk källskatt, förmånstagare och hur fritt du kan ta ut pengarna ingår inte. ISK och kapitalförsäkring kan tas ut när som helst; pensionsförsäkringen tidigast från 55 år och under minst 5 år.</li></ul>",
         "<h2>How the comparison is calculated</h2>" +
         "<h3>Salary exchange</h3><p>You give up gross salary and your employer pays the money as a premium into a pension insurance. On salary the employer pays employer contributions of " + pc(AG_PCT) + ", on pension premiums special payroll tax of " + pc(SLP_PCT) + ". At the same cost the premium becomes the amount × " + dec(1 + AG_PCT / 100, 4) + " / " + dec(1 + SLP_PCT / 100, 4) + ", i.e. " + pc(LV_UPLIFT) + " more. Not every employer gives the whole top-up – change it if yours gives less.</p>" +
         "<h3>The alternative: ISK, endowment insurance, fund or custody account</h3><p>The salary falls by the exchanged amount, but the net salary only by the amount less the tax on it. That is the money you could otherwise save every month on an ISK or in endowment insurance. The tax is the municipal tax plus 20% state tax on the part of the salary above the brytpunkt. Brytpunkt per month, under / from (age at the start of the year): " + esc(bps) + ".</p>" +
@@ -2271,7 +2295,7 @@ body {
         "<h3>What the difference is made of</h3><p>The difference after tax is split into rows that add up to the whole difference. Each row is its own run of the calculation. The fees (percentage, extra and fixed) are the real ones on both sides: salary exchange pays them on the whole premium with the top-up, the saving form only on the net amount, so salary exchange pays more in kronor. The other rows are counted without fees: the yield tax on capital up to the tax-free level (where ISK and endowment insurance pay nothing but the pension insurance pays 15% × the borrowing rate) and on capital above it (for the fund and custody accounts all tax, incl. dividend and sale tax), both on the same net amount, and the income tax you avoid when you exchange, the employer's top-up and the income tax on payout. Example: SEK 1,000 a month for a year, a 20% marginal tax and a 5% top-up give SEK 12,000 gross, 9,600 net and 12,600 in premiums: SEK 2,400 of income tax avoided and 600 of top-up.</p>" +
         "<h3>Fixed fees and paying-in period</h3><p>The pension insurance and the endowment insurance can have a fixed fee in kronor per year, taken monthly. With the box Raise the fixed fees they grow every year with the increase of the price base amount you enter. Under Pay in for you can pay in only the first years; after that the capital grows with no deposits for the rest of the horizon, in every alternative.</p>" +
         "<h3>Payout per month</h3><p>The capital at the horizon is withdrawn with the same amount at the start of every month over the payout time so that it runs out, while it keeps its return and pays fees and yield tax. The pension is taxed at the payout tax rate; ISK and endowment insurance have no tax on withdrawal. For the fund and custody accounts the sale tax is taken on the whole value at the horizon, a simplification that gives slightly low amounts.</p>" +
-        "<h3>Assumptions</h3><ul><li>The same return before fees and tax in every alternative and the same fund fee. The pension insurance and the endowment insurance can get an extra fee and a fixed fee in kronor per year under More settings.</li><li>The premium and the private saving are paid in at the start of each month, a bonus at the start of the month you choose. Taxes are taken at year end.</li><li>Salary, brytpunkt, pension ceiling and tax rates are held unchanged. The government borrowing rate is " + formatPercent(SLR_LV_DEFAULT, 2) + " in every year, for both the pension insurance and ISK/KF. Under More settings you can change it and choose the official rates for the first year.</li><li>The pension insurance's value after tax = the value × (1 − the payout tax rate). In reality the pension is paid out over at least 5 years and keeps growing with the lower yield tax meanwhile, which favours salary exchange a little.</li><li>The job tax credit and basic deduction are assumed not to change with the exchange. That holds for salaries above about SEK 40,000 a month for those under " + oa + ".</li><li>Foreign withholding tax, beneficiaries and how freely you can withdraw are not included. ISK and endowment insurance can be withdrawn at any time; the pension insurance from age 55 at the earliest and over at least 5 years.</li></ul>");
+        "<h3>Assumptions</h3><ul><li>The same return before fees and tax in every alternative and the same fund fee. The pension insurance and the endowment insurance can get an extra fee, and they and the custody account a fixed fee in kronor per year, under More settings.</li><li>The premium and the private saving are paid in at the start of each month, a bonus at the start of the month you choose. Taxes are taken at year end.</li><li>Salary, brytpunkt, pension ceiling and tax rates are held unchanged. The government borrowing rate is " + formatPercent(SLR_LV_DEFAULT, 2) + " in every year, for both the pension insurance and ISK/KF. Under More settings you can change it and choose the official rates for the first year.</li><li>The pension insurance's value after tax = the value × (1 − the payout tax rate). In reality the pension is paid out over at least 5 years and keeps growing with the lower yield tax meanwhile, which favours salary exchange a little.</li><li>The job tax credit and basic deduction are assumed not to change with the exchange. That holds for salaries above about SEK 40,000 a month for those under " + oa + ".</li><li>Foreign withholding tax, beneficiaries and how freely you can withdraw are not included. ISK and endowment insurance can be withdrawn at any time; the pension insurance from age 55 at the earliest and over at least 5 years.</li></ul>");
     }
 
     // ─── Input sync and events ────────────────────────────────────────────────
