@@ -441,7 +441,8 @@ body {
   // monthly. Yearly taxes are taken from the account at the end of each year.
   // The custody account holds two parts: shares (dividend yield `div`) and funds
   // (share `fundShare`, taxed on the 0,4 % standard income like the fund account).
-  // Deposits are split by that share; the parts are not rebalanced.
+  // Deposits are split by that share; the parts are not rebalanced. Each form can have an extra annual fee
+  // (`extra_<kind>`, %) and a fixed fee (`fixed_<kind>`, kr per year, taken monthly).
   function simulate(p, kind, years) {
     var R = p.ret / 100;
     var fs = kind === "depa" ? Math.min(1, Math.max(0, p.fundShare / 100)) : 0;
@@ -452,6 +453,7 @@ body {
     var total = function (key) { var t = 0; B.forEach(function (b) { t += b[key]; }); return t; };
     var feeYear = Math.min(0.99, (p.fee + p["extra_" + kind]) / 100);
     var feeM = 1 - Math.pow(1 - feeYear, 1 / 12);
+    var fixM = Math.max(0, p["fixed_" + kind] || 0) / 12;   // fixed fee in kronor per year, taken monthly
     var cumDep = 0, cumTax = 0, cumFee = 0, cumGrowth = 0;
     var rows = [];
     for (var y = 1; y <= years; y++) {
@@ -474,6 +476,11 @@ body {
           var g = b.V * (b.pm - 1); b.V += g; growth += g;
           var f = b.V * feeM; b.V -= f; fees += f;
         });
+        if (fixM > 0) {   // from every part in proportion to its value; not deductible on sale, so the cost basis goes down too
+          var tv = total("V"), fx = Math.min(fixM, tv);
+          if (fx > 0) B.forEach(function (b) { var sh = fx * b.V / tv; b.V -= sh; b.basis = Math.max(0, b.basis - sh); });
+          fees += fx;
+        }
       }
       var tax = 0, base = 0, rate = 0, div = 0, fundBase = 0;
       if (kind === "isk" || kind === "kf") {
@@ -550,9 +557,10 @@ body {
   // ─── State ────────────────────────────────────────────────────────────────
   var state = {
     taxYear: 2027, start: 100000, regular: 2500, freq: "month", years: 20,
-    ret: 7, fee: 0.3, slrMean: 2.5, slrFirst: RULES[2027].slr,
+    ret: 6.5, fee: 0.3, slrMean: 2.5, slrFirst: RULES[2027].slr,
     useFri: true, fri: FRI_NOW, other: 0, div: 3, fundShare: 0, goal: null,
     extra_isk: 0, extra_kf: 0, extra_fond: 0, extra_depa: 0,
+    fixed_isk: 0, fixed_kf: 0, fixed_fond: 0, fixed_depa: 0,   // fixed fee per saving form, kr per year
     chart: "net", view: "all",
     forms: { isk: true, kf: true, fond: true, depa: true },   // the saving forms compared (tabs at the top)
     ycYears: [2026, 2027],                                    // the years in the tax comparison
@@ -682,6 +690,8 @@ body {
     var tableOpen = $("table-card") ? $("table-card").open : false;
     var moreOpen = $("more") ? $("more").open : false;
     var o = OPTS();
+    var ikSel = state.forms.isk || state.forms.kf;
+    var ikTtl = state.forms.isk && state.forms.kf ? tr("ISK och KF", "ISK and KF") : state.forms.isk ? "ISK" : tr("kapitalförsäkring", "endowment insurance");
     $("app").innerHTML =
       '<form class="card inputs" onsubmit="return false" aria-label="' + tr("Indata", "Inputs") + '">' +
         '<div class="field"><div class="lab">' + tr("Skatteår att börja spara", "Tax year to start saving") + "</div>" +
@@ -696,23 +706,27 @@ body {
           '<div class="num"><input id="years" class="yearsin" type="text" inputmode="numeric" autocomplete="off" aria-label="' + tr("Eget antal år", "Own number of years") + '" /><span>' + tr("år", "yrs") + "</span></div></div>" +
           '<p class="hint" id="years-hint"></p></div>' +
         slider("ret", tr("Förväntad avkastning", "Expected return"), "ret", 0, 12, 0.1, null,
-          tr("Total avkastning före avgift och skatt, samma för alla sparformer.", "Total return before fees and tax, the same for every saving form.")) +
+          tr("Total avkastning före avgifter och skatt, samma för alla sparformer. Förval 6,5 % enligt Pensionsmyndighetens prognosstandard.", "Total return before fees and tax, the same for every saving form. Default 6.5% as in the Swedish Pensions Agency's forecast standard.")) +
         slider("fee", tr("Årlig avgift", "Annual fee"), "fee", 0, 2.5, 0.05, null,
-          tr("Fond- eller förvaltningsavgift, samma för alla. Extra avgift per sparform under Fler inställningar.", "Fund or management fee, the same for all. Extra fee per saving form under More settings.")) +
+          tr("Fond- eller förvaltningsavgift, samma för alla. Extra årlig avgift och fast avgift per sparform under Fler inställningar.", "Fund or management fee, the same for all. Extra annual fee and fixed fee per saving form under More settings.")) +
         slider("slrMean", tr("Statslåneränta (SLR), snitt kommande år", "Government borrowing rate (SLR), average for later years"), "slrMean", 0, 6, 0.05, "slrMean-hint") +
         slider("slrFirst", tr("Statslåneränta första året", "Government borrowing rate, first year"), "slrFirst", 0, 6, 0.01, "slrFirst-hint") +
         '<details class="more" id="more"' + (moreOpen ? " open" : "") + "><summary>" + tr("Fler inställningar", "More settings") + '</summary><div class="inner">' +
-          '<p class="groupttl">' + tr("Skattefri nivå, ISK och KF", "Tax-free level, ISK and KF") + "</p>" +
+          // only the settings of the chosen saving forms: the tax-free level with ISK or KF, the custody group with depå
+          (ikSel ? '<p class="groupttl">' + tr("Skattefri nivå, ", "Tax-free level, ") + ikTtl + "</p>" +
           '<label class="check"><input type="checkbox" id="useFri" data-key="useFri" />' + tr("Räkna med skattefri grundnivå", "Apply the tax-free basic level") + "</label>" +
           amountField("fri", tr("Skattefri grundnivå", "Tax-free basic level"), "fri", 10000, "", "fri-hint") +
-          amountField("other", tr("Annat sparande på ISK/KF", "Other savings on ISK/KF"), "other", 10000, "",
-            "other-hint") +
-          '<p class="groupttl">' + tr("Depå / VP-konto", "Custody account") + "</p>" +
+          amountField("other", tr("Annat sparande på ", "Other savings on ") + ikTtl, "other", 10000, "",
+            "other-hint") : "") +
+          (!state.forms.depa ? "" : '<p class="groupttl">' + tr("Depå / VP-konto", "Custody account") + "</p>" +
           slider("div", tr("Direktavkastning (utdelning)", "Dividend yield"), "div", 0, 8, 0.1, null,
             tr("Gäller aktiedelen. Den del av avkastningen som betalas ut som utdelning, beskattas med 30 % varje år, resten återinvesteras. Med 0 % och inga fonder är depån skattefri tills du säljer.", "Applies to the share part. The part of the return paid out as dividends, taxed at 30% every year, the rest is reinvested. With 0% and no funds the account is tax-free until you sell.")) +
-          slider("fundShare", tr("Andel fonder i depån", "Share of funds in the account"), "fundShare", 0, 100, 5, "fundShare-hint") +
-          '<p class="groupttl">' + tr("Extra årlig avgift per sparform", "Extra annual fee per saving form") + "</p>" +
-          o.map(function (x) { return slider("extra_" + x.key, x.name, "extra_" + x.key, 0, 1.5, 0.05); }).join("") +
+          slider("fundShare", tr("Andel fonder i depån", "Share of funds in the account"), "fundShare", 0, 100, 5, "fundShare-hint")) +
+          o.map(function (x) {   // per chosen saving form: extra annual fee (%) and fixed fee (kr per year)
+            return '<p class="groupttl">' + tr("Avgifter, ", "Fees, ") + esc(x.name) + "</p>" +
+              slider("extra_" + x.key, tr("Extra årlig avgift", "Extra annual fee"), "extra_" + x.key, 0, 1.5, 0.05) +
+              amountField("fixed_" + x.key, tr("Fast avgift per år", "Fixed fee per year"), "fixed_" + x.key, 10, "", "fixed_" + x.key + "-hint");
+          }).join("") +
         "</div></details>" +
       "</form>" +
       '<div class="col">' +
@@ -829,15 +843,23 @@ body {
       "The SLR on " + rule.slrDate.en + " (Swedish National Debt Office) sets the " + s.taxYear + " tax: fixed at " + formatPercent(rule.slr, 2) + ". With " + formatPercent(s.slrFirst, 2) + " the standard rate is " + formatPercent(schFirst, 2) + " and the tax " + formatPercent(schFirst * TAX_RATE, 3) + ".")) +
       (official ? "" : ' <button type="button" class="linkbtn" id="slr-reset">' + tr("Återställ", "Reset") + "</button>");
     if (!official) $("slr-reset").onclick = function () { state.slrFirst = rule.slr; syncInputs(); render(); };
-    $("fri-hint").textContent = tr(
+    if ($("fri-hint")) $("fri-hint").textContent = tr(
       "Kapitalunderlag upp till denna nivå är skattefritt, per person och för ISK och KF tillsammans. Gäller från 2026 (" + formatSek(RULES[2026].fri) + "); 2025 var nivån " + formatSek(RULES[2025].fri) + ".",
       "Capital base up to this level is tax-free, per person and for ISK and KF together. Applies from 2026 (" + formatSek(RULES[2026].fri) + "); in 2025 the level was " + formatSek(RULES[2025].fri) + ".");
-    $("fundShare-hint").textContent = tr(
+    if ($("fundShare-hint")) $("fundShare-hint").textContent = tr(
       "Fonddelen beskattas som fondkontot: schablonintäkt 0,4 % av värdet den 1 januari × 30 %, ingen utdelning. Insättningarna delas " + Math.round(100 - s.fundShare) + " % aktier / " + Math.round(s.fundShare) + " % fonder, utan ombalansering. 100 % = bara fonder.",
       "The fund part is taxed like the fund account: standard income 0.4% of the value on 1 January × 30%, no dividends. Deposits are split " + Math.round(100 - s.fundShare) + "% shares / " + Math.round(s.fundShare) + "% funds, without rebalancing. 100% = funds only.");
-    $("other-hint").textContent = tr(
+    if ($("other-hint")) $("other-hint").textContent = tr(
       "Kapital du redan har på andra ISK/KF använder den skattefria nivån först. I jämförelsen får varje sparform annars hela nivån.",
       "Capital you already hold on other ISK/KF uses the tax-free level first. Otherwise each saving form gets the whole level in the comparison.");
+    o.forEach(function (x) {   // fixed fee per form: what it is, and its weight against a year's saving
+      var fx = Math.max(0, s["fixed_" + x.key] || 0), yS = s.freq === "month" ? 12 * s.regular : s.regular;
+      $("fixed_" + x.key + "-hint").textContent = tr(
+        "Avgift i kronor per år, utöver de procentuella avgifterna. Dras varje månad från värdet" + (x.key === "fond" || x.key === "depa" ? " och får inte dras av vid försäljning" : "") + "." +
+          (fx > 0 && yS > 0 ? " " + formatSek(fx) + " är " + formatPercent(fx / yS * 100, 1) + " av ett års sparande (" + formatSek(yS) + ")." : ""),
+        "A fee in kronor per year, on top of the percentage fees. Taken every month from the value" + (x.key === "fond" || x.key === "depa" ? " and not deductible on sale" : "") + "." +
+          (fx > 0 && yS > 0 ? " " + formatSek(fx) + " is " + formatPercent(fx / yS * 100, 1) + " of a year's saving (" + formatSek(yS) + ")." : ""));
+    });
 
     // verdict
     var top = namesOf(best);
@@ -1210,6 +1232,7 @@ body {
   function renderNote() {
     var s = state;
     var r26 = RULES[2026], r27 = RULES[2027];
+    var g = 1 + s.ret / 100, qUp = ((1 + Math.pow(g, 0.25) + Math.pow(g, 0.5) + Math.pow(g, 0.75)) / 4 - 1) * 100;   // ISK quarterly base vs 1 January
     var eff = function (r) { return formatPercent(schablonRate(r.slr) * TAX_RATE, 3); };
     // ISK vs KF for the current inputs (in goal mode each with its own saving)
     var n = s.years, ti = sims.isk[n - 1].cumTax, tk = sims.kf[n - 1].cumTax;
@@ -1224,11 +1247,11 @@ body {
       "<h3>Kapitalförsäkring</h3><p>Samma schablonränta och 30 %, men underlaget är värdet den 1 januari plus premier som betalas in under första halvåret och hälften av premierna under andra halvåret. Försäkringsbolaget drar skatten från kontot. Ingen skatt vid uttag.</p>" +
       "<h3>Varför skiljer skatten mellan ISK och kapitalförsäkring?</h3>" +
       "<p>Samma schablonränta och samma 30 %, men underlaget räknas olika:</p>" +
-      "<ul><li><b>Avkastning under året</b> gynnar kapitalförsäkringen. ISK:s värden den 1 april, 1 juli och 1 oktober innehåller årets avkastning hittills, medan kapitalförsäkringen bara räknar värdet den 1 januari. Årets tillväxt beskattas alltså först året efter. Vid 7 % avkastning blir ISK:s underlag på redan sparat kapital ungefär 2,6 % högre.</li>" +
+      "<ul><li><b>Avkastning under året</b> gynnar kapitalförsäkringen. ISK:s värden den 1 april, 1 juli och 1 oktober innehåller årets avkastning hittills, medan kapitalförsäkringen bara räknar värdet den 1 januari. Årets tillväxt beskattas alltså först året efter. Vid " + formatPercent(s.ret, 1) + " avkastning blir ISK:s underlag på redan sparat kapital ungefär " + formatPercent(qUp, 1) + " högre.</li>" +
       "<li><b>Nya insättningar</b> gynnar ISK. En insättning i januari räknas fullt, men en i december bara till en fjärdedel – vid månadssparande i snitt cirka 62,5 % av beloppet. I kapitalförsäkringen räknas premier under första halvåret fullt och under andra halvåret till hälften, i snitt 75 %.</li></ul>" +
       "<p>Därför ligger de nära varandra de första åren, när insättningarna väger tyngst, och när kapitalet växer tar effekten av avkastningen över och kapitalförsäkringen får lägre skatt. Vid låg eller negativ avkastning vänder det, och ISK får lägre skatt. Skillnaden är oftast liten.</p>" +
       "<p>" + esc(nowSv) + "</p>" +
-      "<p>Det som ofta väger tyngre ingår inte i beräkningen: utländsk källskatt på utdelningar (t.ex. amerikanska aktier) kan normalt räknas av på ISK men går i regel förlorad i en kapitalförsäkring. I en kapitalförsäkring äger försäkringsbolaget innehaven, vilket ger möjlighet till förmånstagare men begränsar hur du handlar och tar ut. Vissa banker tar en extra avgift för kapitalförsäkring – ange den under Fler inställningar.</p>" +
+      "<p>Det som ofta väger tyngre ingår inte i beräkningen: utländsk källskatt på utdelningar (t.ex. amerikanska aktier) kan normalt räknas av på ISK men går i regel förlorad i en kapitalförsäkring. I en kapitalförsäkring äger försäkringsbolaget innehaven, vilket ger möjlighet till förmånstagare men begränsar hur du handlar och tar ut. Vissa banker tar en extra avgift för kapitalförsäkring, ibland i kronor per år – ange den under Fler inställningar.</p>" +
       "<h3>Skattefri grundnivå</h3><p>2025 var de första " + formatSek(RULES[2025].fri) + " skattefria. Från 2026 är kapitalunderlag upp till " + formatSek(r26.fri) + " skattefritt (" + formatSek(r27.fri) + " även 2027). Nivån gäller per person, för ISK och kapitalförsäkring tillsammans. Har du redan sparande på ISK eller KF, ange det under Fler inställningar.</p>" +
       "<h3>Fondkonto</h3><p>Vinsten beskattas med 30 % först när du säljer. Varje år tas dessutom en schablonintäkt på 0,4 % av fondinnehavets värde den 1 januari upp till beskattning med 30 %, alltså 0,12 % av värdet.</p>" +
       "<h3>Depå, VP-konto och notariatdepå</h3><p>Aktier ägda direkt (en vanlig depå, ett värdepapperskonto och en notariatdepå beskattas likadant). Utdelningar beskattas med 30 % samma år (här återinvesteras resten) och vinsten med 30 % när du säljer. Ligger fonder i depån gäller schablonintäkten för den delen, som på fondkontot – ange andelen fonder under Fler inställningar (t.ex. 50 % för hälften aktier, hälften fonder).</p>" +
@@ -1238,11 +1261,11 @@ body {
       "<h3>Endowment insurance (kapitalförsäkring)</h3><p>Same standard rate and 30%, but the base is the value on 1 January plus premiums paid in the first half of the year and half of the premiums in the second half. The insurer deducts the tax from the account. No tax on withdrawal.</p>" +
       "<h3>Why does the tax differ between ISK and endowment insurance?</h3>" +
       "<p>The same standard rate and the same 30%, but the base is measured differently:</p>" +
-      "<ul><li><b>Returns during the year</b> favour endowment insurance. The ISK values on 1 April, 1 July and 1 October include the year's return so far, while endowment insurance only counts the value on 1 January, so this year's growth is not taxed until the following year. At a 7% return, the ISK base on money already saved is about 2.6% higher.</li>" +
+      "<ul><li><b>Returns during the year</b> favour endowment insurance. The ISK values on 1 April, 1 July and 1 October include the year's return so far, while endowment insurance only counts the value on 1 January, so this year's growth is not taxed until the following year. At a " + formatPercent(s.ret, 1) + " return, the ISK base on money already saved is about " + formatPercent(qUp, 1) + " higher.</li>" +
       "<li><b>New deposits</b> favour ISK. A January deposit counts in full, but a December deposit only a quarter – with monthly saving about 62.5% of the amount on average. In endowment insurance, premiums in the first half-year count in full and those in the second half at half, 75% on average.</li></ul>" +
       "<p>So the two are close in the first years, when deposits weigh most, and as the capital grows the return effect takes over and endowment insurance pays less tax. With a low or negative return it turns around and ISK pays less. The difference is usually small.</p>" +
       "<p>" + esc(nowEn) + "</p>" +
-      "<p>What often matters more is not in the calculation: foreign withholding tax on dividends (e.g. US shares) can normally be credited on an ISK but is generally lost in endowment insurance. In endowment insurance the insurer owns the holdings, which allows a beneficiary but limits how you trade and withdraw. Some banks charge an extra fee for endowment insurance – enter it under More settings.</p>" +
+      "<p>What often matters more is not in the calculation: foreign withholding tax on dividends (e.g. US shares) can normally be credited on an ISK but is generally lost in endowment insurance. In endowment insurance the insurer owns the holdings, which allows a beneficiary but limits how you trade and withdraw. Some banks charge an extra fee for endowment insurance, sometimes in kronor per year – enter it under More settings.</p>" +
       "<h3>Tax-free basic level</h3><p>In 2025 the first " + formatSek(RULES[2025].fri) + " were tax-free. From 2026 a capital base up to " + formatSek(r26.fri) + " is tax-free (" + formatSek(r27.fri) + " also in 2027). The level is per person, for ISK and endowment insurance together. If you already have savings on ISK or KF, enter them under More settings.</p>" +
       "<h3>Fund account</h3><p>The gain is taxed at 30% only when you sell. Each year a standard income of 0.4% of the fund holding's value on 1 January is also taxed at 30%, i.e. 0.12% of the value.</p>" +
       "<h3>Custody or securities account (depå, VP-konto, notariatdepå)</h3><p>Shares held directly (a custody account, a securities account and a notariatdepå are taxed the same way). Dividends are taxed at 30% in the same year (the rest is reinvested here) and the gain at 30% when you sell. If the account holds funds, the fund standard income applies to that part, as on the fund account – enter the share of funds under More settings (e.g. 50% for half shares, half funds).</p>" +
@@ -2479,7 +2502,7 @@ body {
       if (document.activeElement !== input) input.value = groupDigits(String(s[k]));
     });
     qa("input[type=checkbox][data-key]").forEach(function (c) { c.checked = !!s[c.dataset.key]; });
-    $("fri").disabled = !s.useFri;
+    if ($("fri")) $("fri").disabled = !s.useFri;
     qa("[data-seg]").forEach(function (b) { b.classList.toggle("active", String(s[b.dataset.seg]) === b.dataset.val); });
     qa(".chip[data-years]").forEach(function (b) { b.classList.toggle("active", Number(b.dataset.years) === s.years); });
     YEAR_INPUTS.forEach(function (id) { if (document.activeElement !== $(id)) $(id).value = String(s.years); });
