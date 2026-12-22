@@ -51,9 +51,9 @@
     },
     "sparformer": {
       "file": "Savings Account Comparison.html",
-      "commit": "57301992d083665394f2976010edeaac567bb382",
-      "committedAt": "2026-12-22T10:19:50Z",
-      "subject": "Löneväxling: red warning when the salary falls below the brytpunkt or the pension ceiling (#82)"
+      "commit": "61b57d2a6fc1cce978ecda35a5bb6f92df69ef19",
+      "committedAt": "2026-12-22T14:07:53Z",
+      "subject": "Savings and salary exchange: slider + box settings, one SLR field (#83)"
     },
     "inkomstpension": {
       "file": "Income Pension Timing.html",
