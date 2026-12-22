@@ -562,7 +562,7 @@ body {
     taxYear: 2027, start: 100000, regular: 2500, freq: "month", years: 20,
     ret: 6.5, fee: 0.3, slrMean: 2.5, slrFirst: RULES[2027].slr,
     useFri: true, fri: FRI_NOW, other: 0, div: 3, fundShare: 0, goal: null,
-    extra_isk: 0, extra_kf: 0, extra_fond: 0, extra_depa: 0,
+    extra_isk: 0, extra_kf: 0, extra_fond: 0, extra_depa: 0, wdYears: 25,   // wdYears = own payout time in the payout table
     fixed_isk: 0, fixed_kf: 0, fixed_fond: 0, fixed_depa: 0,   // fixed fee per saving form, kr per year
     chart: "net", view: "all",
     forms: { isk: true, kf: true, fond: true, depa: true },   // the saving forms compared (tabs at the top)
@@ -663,7 +663,7 @@ body {
   function showPage() {
     var pg = state.page;
     $("app").hidden = pg !== "calc"; $("formtabs").hidden = pg !== "calc"; $("taxpage").hidden = pg !== "tax"; $("lvpage").hidden = pg !== "lv";
-    if (pg === "calc") { if (last) draw(last); } else if (pg === "tax") renderYears(); else lvTab.show();
+    if (pg === "calc") { if (last) draw(last); if (wdLast) draw(wdLast); } else if (pg === "tax") renderYears(); else lvTab.show();
   }
   function buildTaxPage() {
     $("taxpage").innerHTML =
@@ -768,6 +768,12 @@ body {
         '<section class="card horizon"><h2>' + tr("Bäst vid olika sparhorisonter", "Best choice for different horizons") + "</h2>" +
           fold("h-sub", '<p class="sub" id="h-sub"></p>') +
           '<div class="scroll"><table><thead><tr id="h-thead"></tr></thead><tbody id="h-tbody"></tbody></table></div></section>' +
+        '<section class="card wd" id="wd"><h2>' + tr("Uttag per månad efter skatt", "Payout per month after tax") + "</h2>" + fold("wd-sub", '<p class="sub" id="wd-sub"></p>') +
+          '<div class="chips wdchips"><span class="lab">' + tr("Egen uttagstid", "Own payout time") + '</span><div class="num"><input id="wdYears" type="text" inputmode="numeric" autocomplete="off" aria-label="' + tr("Uttagstid i år", "Payout time in years") + '" /><span>' + tr("år", "yrs") + "</span></div></div>" +
+          '<div class="scroll"><table><thead><tr id="wd-thead"></tr></thead><tbody id="wd-tbody"></tbody></table></div>' +
+          '<ul class="legend" id="wd-legend"></ul>' +
+          '<div class="plot" id="wd-plot"><svg id="wd-svg" viewBox="0 0 800 300" role="img" aria-label="' + tr("Diagram, se tabellen ovan", "Chart, see the table above") + '"></svg><div class="tooltip" id="wd-tip"></div></div>' +
+          '<p class="caption" id="wd-caption"></p>' + fold("wd-more", '<p class="sub" id="wd-note"></p>') + "</section>" +
         '<details class="card table" id="table-card"' + (tableOpen ? " open" : "") + '><summary><h2 id="table-title"></h2></summary>' +
           '<div class="toolbar"><div class="sel"><label for="view" class="lab" style="display:block;font-size:.875rem;font-weight:500;margin-bottom:6px">' + tr("Visa", "Show") + '</label><select id="view">' +
             '<option value="all">' + tr("Alla sparformer, värde efter skatt", "All saving forms, value after tax") + "</option>" +
@@ -786,7 +792,7 @@ body {
   // ─── Rendering ────────────────────────────────────────────────────────────
   var sims = {};     // key → rows up to the longest horizon
   var tblCols = [], tblRows = [];
-  var last;
+  var last, wdLast;
 
   var req = {};      // key → regular saving used (computed from the goal in goal mode)
   function pickBest(val, low) {
@@ -968,6 +974,7 @@ body {
       tr_.onclick = function () { state.years = Number(tr_.dataset.years); syncInputs(); render(); };
     });
 
+    renderWd();
     renderTable();
     renderChart();
     renderNote();
@@ -1052,6 +1059,93 @@ body {
     if (c.plain || c.text) return v;
     if (c.pct) return String(Math.round(v * 1000) / 1000).replace(".", lang === "en" ? "." : ",");
     return Math.round(v);
+  }
+
+  // ─── Payout after the horizon (as in the Löneväxling tab) ─────────────────
+  // The value after tax at the end of year n is drawn with the same amount at the start of every month for N years, so that
+  // it ends at 0, while it keeps its return, fees (% and fixed) and yearly tax (later years' borrowing rate `slrMean`).
+  // ISK/KF: no tax on withdrawal, the base is measured as while saving (withdrawals do not lower it), the tax-free level
+  // applies. Fondkonto / depå: approximation – the sale tax is taken on the whole value at the horizon (the start value is
+  // the value after tax), then a yearly tax on the value on 1 January (0,4 % × 30 % on funds, the dividend × 30 % on shares).
+  function wdEnd(p, kind, V0, W, N, n) {
+    var pm = Math.pow(1 + p.ret / 100, 1 / 12);
+    var feeYear = Math.min(0.99, (p.fee + (p["extra_" + kind] || 0)) / 100), feeM = 1 - Math.pow(1 - feeYear, 1 / 12);
+    var fixM = Math.max(0, p["fixed_" + kind] || 0) / 12;
+    var sch = schablonRate(p.slrMean), fs = Math.min(1, Math.max(0, p.fundShare / 100));
+    var V = V0;
+    for (var k = 1; k <= N; k++) {
+      var y = n + k, open = V, qSum = 0;
+      for (var m = 0; m < 12; m++) {
+        if (m % 3 === 0) qSum += V;
+        V -= W;
+        V += V * (pm - 1);
+        V -= V * feeM;
+        V -= fixM;
+      }
+      var tax = 0;
+      if (kind === "isk" || kind === "kf") {
+        var base = Math.max(0, kind === "isk" ? qSum / 4 : open), fri = friFor(p, p.taxYear + y - 1);
+        tax = (Math.max(0, base + p.other - fri) - Math.max(0, p.other - fri)) * sch / 100 * TAX_RATE;
+      } else if (kind === "fond") tax = Math.max(0, open) * FUND_SCH / 100 * TAX_RATE;
+      else tax = Math.max(0, open) * ((1 - fs) * p.div / 100 + fs * FUND_SCH / 100) * TAX_RATE;
+      V -= tax;
+    }
+    return V;
+  }
+  // The monthly amount that empties V0 in N years: bisection.
+  function wdSolve(p, kind, V0, N, n) {
+    if (!(V0 > 0) || !(N > 0)) return 0;
+    var lo = 0, hi = V0 / (12 * N) * Math.pow(1 + Math.max(0, p.ret) / 100, N) * 1.5 + 1;
+    for (var it = 0; it < 40; it++) {
+      var mid = (lo + hi) / 2;
+      if (wdEnd(p, kind, V0, mid, N, n) > 0) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
+  function wdAll(N) {
+    var n = state.years, out = {};
+    OPTS().forEach(function (x) { out[x.key] = wdSolve(state, x.key, sims[x.key][n - 1].net, N, n); });
+    return out;
+  }
+  var WD_TIMES = [5, 10, 15, 20, 25, 30];
+  function renderWd() {
+    var s = state, n = s.years, o = OPTS();
+    var own = s.wdYears, ts = WD_TIMES.slice();
+    if (own > 0 && ts.indexOf(own) < 0) { ts.push(own); ts.sort(function (a, b) { return a - b; }); }
+    var start = s.taxYear + n, gapCol = o.length > 1;
+    $("wd-sub").textContent = tr(
+      "Värdet efter skatt efter " + yearsTxt(n) + " tas ut med samma belopp varje månad från januari " + start + " under uttagstiden, så att det tar slut. Under tiden fortsätter avkastning, avgifter och avkastningsskatt. Ingen skatt vid uttag. Markerat = mest" + (gapCol ? ", sista kolumnen = hur mycket mer den bästa ger än den näst bästa" : "") + ". Klicka på en rad för att välja den uttagstiden.",
+      "The value after tax after " + yearsTxt(n) + " is withdrawn with the same amount every month from January " + start + " over the payout time, so that it runs out. Meanwhile the return, fees and yield tax continue. No tax on withdrawal. Highlighted = most" + (gapCol ? ", last column = how much more the best gives than the runner-up" : "") + ". Click a row to choose that payout time.");
+    $("wd-thead").innerHTML = [tr("Uttagstid", "Payout time")].concat(o.map(function (x) { return x.name; }))
+      .concat(gapCol ? [tr("Bäst mot näst bäst", "Best vs runner-up")] : [])
+      .map(function (h) { return '<th scope="col">' + esc(h) + "</th>"; }).join("");
+    $("wd-tbody").innerHTML = ts.map(function (N) {
+      var w = wdAll(N), vs = o.map(function (x) { return w[x.key]; }), sorted = vs.slice().sort(function (a, b) { return b - a; });
+      return '<tr data-wd="' + N + '"' + (N === own ? ' class="cur"' : "") + "><td>" + esc(yearsTxt(N)) + '<span class="n">' + start + "–" + (start + N - 1) + "</span></td>" +
+        vs.map(function (x) { return '<td class="' + (gapCol && x >= sorted[0] - 0.5 ? "best" : "") + '">' + num.format(Math.round(x)) + "</td>"; }).join("") +
+        (gapCol ? "<td>" + esc(formatSignedSek(sorted[0] - sorted[1])) + "</td>" : "") + "</tr>";
+    }).join("");
+    Array.prototype.forEach.call($("wd-tbody").querySelectorAll("tr"), function (tr_) {
+      tr_.onclick = function () { state.wdYears = Number(tr_.dataset.wd); syncInputs(); render(); };
+    });
+    // chart: monthly payout after tax for payout times 5 … 40 years
+    var labels = [], per = {}, from = 5, to = 40;
+    o.forEach(function (x) { per[x.key] = []; });
+    for (var N = from; N <= to; N++) {
+      var w = wdAll(N);
+      labels.push(String(N));
+      o.forEach(function (x) { per[x.key].push(w[x.key]); });
+    }
+    var series = o.map(function (x) { return { name: x.name, color: x.color, values: per[x.key] }; });
+    var marks = own >= from && own <= to ? [{ at: own - from, v: per[o[0].key][own - from], color: o[0].color, label: tr("Din uttagstid " + own + " år", "Your payout time " + own + " years") }] : [];
+    $("wd-legend").innerHTML = series.map(function (x) { return '<li><i style="background:' + x.color + '"></i>' + esc(x.name) + "</li>"; }).join("");
+    $("wd-caption").textContent = tr("Uttagstid i år (vågrätt) och uttag per månad efter skatt (lodrätt).", "Payout time in years (horizontal) and payout per month after tax (vertical).");
+    wdLast = { ids: { plot: "wd-plot", svg: "wd-svg", tip: "wd-tip" }, labels: labels, series: series, marks: marks, fmt: formatSek, zero: false, noTop: o.length < 2,
+      title: function (j) { return tr("Uttag under " + (from + j) + " år, kr per månad", "Payout over " + (from + j) + " years, SEK a month"); } };
+    if (!$("app").hidden) draw(wdLast);
+    $("wd-note").textContent = tr(
+      "Beloppen är i samma kronor som resten av kalkylen (avkastningen är nominell, ingen inflation dras av). ISK och kapitalförsäkring: underlaget räknas som under sparandet och den skattefria nivån gäller. Fondkonto och depå är en uppskattning: försäljningsskatten dras på hela värdet vid horisonten, vilket ger något lägre uttag än om du säljer lite i taget." + (s.goal !== null ? " Med sparmål utgår varje sparform från sitt eget sparande, så värdet vid horisonten är detsamma." : ""),
+      "The amounts are in the same kronor as the rest of the calculation (the return is nominal, no inflation is deducted). ISK and endowment insurance: the base is measured as while saving and the tax-free level applies. Fund and custody accounts are an estimate: the sale tax is taken on the whole value at the horizon, which gives a slightly lower payout than selling a little at a time." + (s.goal !== null ? " With a savings goal each form starts from its own saving, so the value at the horizon is the same." : ""));
   }
 
   function renderChart() {
@@ -2543,6 +2637,7 @@ body {
     qa("[data-seg]").forEach(function (b) { b.classList.toggle("active", String(s[b.dataset.seg]) === b.dataset.val); });
     qa(".chip[data-years]").forEach(function (b) { b.classList.toggle("active", Number(b.dataset.years) === s.years); });
     YEAR_INPUTS.forEach(function (id) { if (document.activeElement !== $(id)) $(id).value = String(s.years); });
+    if ($("wdYears") && document.activeElement !== $("wdYears")) $("wdYears").value = String(s.wdYears);
     $("chart").value = s.chart;
     $("view").value = s.view;
   }
@@ -2601,6 +2696,15 @@ body {
       });
       el.addEventListener("blur", syncInputs);
     });
+    (function () {   // own payout time (1–50 years)
+      var el = $("wdYears");
+      el.addEventListener("input", function () {
+        var v = parseInt(el.value.replace(/\D/g, ""), 10);
+        el.value = el.value.replace(/\D/g, "");
+        if (Number.isFinite(v) && v >= 1) { state.wdYears = Math.min(50, v); render(); }
+      });
+      el.addEventListener("blur", syncInputs);
+    })();
     $("goal-reset").addEventListener("click", function () { state.goal = null; syncInputs(); render(); });
     $("chart").addEventListener("change", function (e) { state.chart = e.target.value; render(); });
     Array.prototype.forEach.call(qa("[data-tform]"), function (c) {
@@ -2695,7 +2799,7 @@ body {
       if (!$("taxpage").hidden) { renderYears(); return; }
       if (!$("lvpage").hidden) { lvTab.resize(); return; }
       var w = $("plot").clientWidth;
-      if (w !== shown && last) { shown = w; draw(last); }
+      if (w !== shown && last) { shown = w; draw(last); if (wdLast) draw(wdLast); }
     });
   });
   resizeObs.observe($("plot"));
