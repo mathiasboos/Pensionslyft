@@ -51,9 +51,9 @@
     },
     "sparformer": {
       "file": "Savings Account Comparison.html",
-      "commit": "7a8884426f9ae02aaac85b471e8cc8e42f41d01d",
-      "committedAt": "2026-12-21T16:02:30Z",
-      "subject": "Segment buttons grow on phones; new standalone salary exchange vs ISK/KF calculator (#73)"
+      "commit": "cec83debc7658071fc851c1c26303698f0c405eb",
+      "committedAt": "2026-12-22T07:50:49Z",
+      "subject": "Löneväxling tab generated from the standalone page; default exchange 1 000 kr (#74)"
     },
     "inkomstpension": {
       "file": "Income Pension Timing.html",
