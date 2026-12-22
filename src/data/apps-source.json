@@ -51,9 +51,9 @@
     },
     "sparformer": {
       "file": "Savings Account Comparison.html",
-      "commit": "c376b4647973ff61d93d4c9927c67a4cf686b582",
-      "committedAt": "2026-12-22T08:12:08Z",
-      "subject": "Löneväxling: folded row explanations, More settings per chosen form, depå fixed fee (#75)"
+      "commit": "aeab6c82b76ee958cda920ba2f2c8307327bba4b",
+      "committedAt": "2026-12-22T08:28:31Z",
+      "subject": "Löneväxling: tiles after tax only, difference column, rewritten explanation (#76)"
     },
     "inkomstpension": {
       "file": "Income Pension Timing.html",
