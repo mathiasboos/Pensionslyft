@@ -51,9 +51,9 @@
     },
     "sparformer": {
       "file": "Savings Account Comparison.html",
-      "commit": "6e7a1f57aad9d231a1e221a27cad65712b301bff",
-      "committedAt": "2026-12-22T09:01:48Z",
-      "subject": "Sparkalkyl: payout per month over X years, table and chart (#80)"
+      "commit": "cad6f8076a31cdd92bfa271f6a871b01555bcda8",
+      "committedAt": "2026-12-22T09:09:20Z",
+      "subject": "Savings Account Comparison: fold the page intro by default (#81)"
     },
     "inkomstpension": {
       "file": "Income Pension Timing.html",

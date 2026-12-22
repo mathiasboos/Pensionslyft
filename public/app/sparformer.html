@@ -32,6 +32,9 @@ header.top .wrap { display: flex; flex-wrap: wrap; align-items: baseline; justif
 .eyebrow { font-family: var(--mono); font-size: 0.6875rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted-fg); }
 h1 { font-size: clamp(1.25rem, 6vw, 2.5rem); line-height: 1.1; letter-spacing: -0.022em; margin: 8px 0 8px; font-weight: 600; overflow-wrap: anywhere; hyphens: auto; }
 .intro { max-width: 46rem; color: var(--muted-fg); margin: 0 0 24px; }
+details.introfold { margin: 0 0 24px; }
+details.introfold > summary { margin-top: 0; font-size: 0.875rem; }
+details.introfold > .intro { margin: 8px 0 0; }
 .layout { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); padding-bottom: 40px; }
 @media (min-width: 1024px) { .layout { grid-template-columns: 380px minmax(0, 1fr); gap: 32px; } }
 .card { border: 1px solid var(--border); border-radius: 12px; background: #fff; padding: 24px; }
@@ -377,7 +380,7 @@ body {
 <main class="wrap">
   <p class="eyebrow" id="eyebrow-main" style="margin-top: 32px">Pensionslyft · Kalkylatorer</p>
   <h1 id="h1">ISK, kapitalförsäkring, fondkonto eller notariatdepå?</h1>
-  <p class="intro" id="intro"></p>
+  <details class="fold introfold"><summary id="intro-sum">Om kalkylatorn</summary><p class="intro" id="intro"></p></details>
   <nav class="pagetabs" id="pagetabs" role="tablist"></nav>
   <nav class="formtabs" id="formtabs" aria-label="Sparformer"></nav>
   <div id="app" class="layout"><noscript>Kalkylatorn kräver JavaScript.</noscript></div>
@@ -2769,6 +2772,7 @@ body {
     $("meta-desc").setAttribute("content", tr("Jämför sparande på ISK, kapitalförsäkring, fondkonto och notariatdepå efter skatt och avgift, år för år.", "Compare saving on ISK, endowment insurance, a fund account and a custody account after tax and fees, year by year."));
     $("eyebrow-main").textContent = tr("Pensionslyft · Kalkylatorer", "Pensionslyft · Calculators");
     $("h1").textContent = tr("ISK, kapitalförsäkring, fondkonto eller notariatdepå?", "ISK, endowment insurance, fund account or custody account?");
+    $("intro-sum").textContent = tr("Om kalkylatorn", "About the calculator");   // the intro is folded by default
     $("intro").textContent = tr(
       "Jämför vad samma sparande ger efter skatt och avgift i upp till fyra sparformer (välj vilka överst), för den horisont du väljer, eller vad du behöver spara i varje sparform för att nå ett sparmål. Skatten på ISK och kapitalförsäkring följer statslåneräntan, som du kan ändra. Under Skattejämförelse ser du årets skatt för olika belopp, sparformer och år, och under Löneväxling jämför du löneväxling till en pensionsförsäkring med att spara samma pengar efter skatt på ISK eller i en kapitalförsäkring. Allt räknas i din webbläsare, och inget skickas någonstans.",
       "Compare what the same saving gives after tax and fees in up to four saving forms (choose which at the top), for the horizon you choose, or what you need to save in each form to reach a savings goal. The tax on ISK and endowment insurance follows the government borrowing rate, which you can change. Under Tax comparison you see the yearly tax for different amounts, saving forms and years, and under Salary exchange you compare exchanging salary into a pension insurance with saving the same money after tax on an ISK or in endowment insurance. Everything is calculated in your browser, and nothing is sent anywhere.");
